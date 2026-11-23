@@ -267,7 +267,7 @@ stateDiagram-v2
 - **Ramas:**
   - `main`: rama estable y desplegable (entrega parcial y final). No se hacen commits directos a `main`.
   - Ramas de trabajo por funcionalidad o corrección: `feat/<modulo>` (ej. `feat/dispatch-board`, `feat/therapy-state-machine`), `fix/<descripcion>` y `docs/<seccion>`.
-- **Flujo de Pull Requests:** cada cambio se integra vía Pull Request hacia `main` con descripción breve de qué cambia y cómo probarlo, requiriendo al menos **1 revisión (approval)** de otro integrante antes del merge.
+- **Flujo de Pull Requests:** cada cambio se integra vía Pull Request hacia `develop` con descripción breve de qué cambia y cómo probarlo, requiriendo al menos **1 revisión (approval)** de otro integrante antes del merge.
 - **Convención de commits:** uso de prefijos claros (*Conventional Commits*): `feat:`, `fix:`, `docs:`, `style:`, `refactor:`, `test:`, `chore:`.
 - **Coordinación y trazabilidad:** seguimiento de tareas y dependencias mediante **GitHub Issues** (asignados por integrante y etiquetados por módulo/prioridad) y sincronizaciones breves diarias para destrabar contratos frontend-backend.
 - **Seguridad:** secretos y credenciales fuera del repositorio (`.env` en `.gitignore` y plantilla `.env.example` documentada).
