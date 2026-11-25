@@ -4,7 +4,7 @@
 **Grupo:** 3  
 **Integrantes:**
 - **Integrante 1:** Sebastián San Martín — Producto, Reglas de Negocio y Planificación
-- **Integrante 2:** *[Nombre Apellido — @github]* — Dirección Artística, UX e Interacción Principal
+- **Integrante 2:** Rodrigo Gajardo @yiyo-dk — Dirección Artística, UX e Interacción Principal
 - **Integrante 3:** *[Nombre Apellido — @github]* — Arquitectura Técnica y Prueba de Concepto (PoC)
 
 ---
@@ -184,29 +184,9 @@ stateDiagram-v2
 
 ---
 
-## 3.4. Dirección artística y moodboard
+## 3.4. Dirección artística y moodboard y 3.5. Diseño de la interacción principal
 
-> **Responsable:** Integrante 2 (*por completar*).
->
-> *Incluir aquí:*
-> - *Referencias visuales reales y explicación de qué se rescata de cada una (paleta, tipografía, jerarquías, patrones visuales, texturas, animaciones).*
-> - *Definición del lenguaje visual propio de DAM (coherente con el contexto clínico-operativo).*
-> - *Propuesta preliminar de al menos una vista principal (wireframe, mockup o prototipo; puede enlazarse desde Figma/Miro con acceso público).*
-
----
-
-## 3.5. Diseño de la interacción principal
-
-> **Responsable:** Integrante 2 (*por completar*).
->
-> *Dirección acordada por el equipo: **Tablero de despacho interactivo** para el Administrador DAM (mapa de clínicas/hospitales o timeline de turnos/máquinas con drag & drop o asignación espacial en tiempo real).*
->
-> *Incluir aquí:*
-> - *Qué interacción/técnica se utilizará y qué problema del producto resuelve.*
-> - *Cómo la opera el usuario y cómo se integra al flujo principal.*
-> - *Tecnologías/técnicas planeadas y alternativa accesible por teclado.*
-> - *Wireflow, storyboard o prototipo paso a paso.*
-
+> Link de Figma: https://www.figma.com/design/Aahsj9m3JFIawWhX6AHYY8/Tarea-4?node-id=0-1&t=5sUWiIB6akMGkSf7-1
 ---
 
 ## 3.6. Arquitectura y diseño técnico
