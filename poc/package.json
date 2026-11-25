@@ -1,0 +1,12 @@
+{
+  "name": "dam-poc",
+  "private": true,
+  "type": "module",
+  "description": "PoC DAM: no solapamiento bajo concurrencia + RLS en Postgres",
+  "scripts": {
+    "test": "node --test poc.test.mjs"
+  },
+  "dependencies": {
+    "pg": "^8.13.0"
+  }
+}
