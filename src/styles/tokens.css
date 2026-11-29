@@ -20,8 +20,8 @@
   --color-danger-tint: rgba(175, 19, 15, 0.14);
 
   /* Bordes */
-  --color-border-strong: #121316;
-  --color-border-subtle: rgba(18, 19, 22, 0.22);
+  --color-border-strong: rgba(18, 19, 22, 0.12);
+  --color-border-subtle: rgba(18, 19, 22, 0.08);
   --border-thin: 1px solid var(--color-border-strong);
   --border-grid: 1px solid var(--color-border-subtle);
 
@@ -60,8 +60,13 @@
   --duration-fast: 120ms;
   --duration-base: 180ms;
 
-  /* Dimensiones de layout */
+  /* Dimensiones de layout y capas */
   --topbar-height: 56px;
+  --topbar-inset-y: 12px;
+  --topbar-offset: calc(var(--topbar-height) + var(--topbar-inset-y) * 2);
   --sidebar-width: 260px;
   --hour-col-width: 152px;
+
+  --z-navbar: 100;
+  --z-modal: 200;
 }

@@ -21,7 +21,7 @@ La interfaz se inspira en monitores clínicos multiparámetro y centros de despa
 
 ### Reglas fundamentales
 1. **CSS propio, sin librerías de UI prediseñadas:** Toda la interfaz se construye con variables CSS (*design tokens*) y **CSS Modules**. No usar MUI, Bootstrap, Ant Design ni kits genéricos.
-2. **Jerarquía por contraste y bordes, no por sombras:** Las capas visuales se separan mediante cambios de superficie (`#ADC2CB` → `#DEDAD7` → `#FFFFFF`) y bordes nítidos de `1px solid #121316`.
+2. **Jerarquía por contraste y bordes, no por sombras:** Las capas visuales se separan mediante cambios de superficie (`#ADC2CB` fondo de app → `#FFFFFF` fondo principal de cada componente → `#DEDAD7` fondo de componentes internos dentro de `#FFFFFF`) y bordes livianos de `1px solid rgba(18, 19, 22, 0.12)`.
 3. **Color estrictamente semántico:** Los acentos saturados (`#92C2AD`, `#6FB94D`, `#AF130F`) se reservan para acciones primarias, estados de terapia, confirmaciones y alertas.
 4. **Legibilidad bajo urgencia:** Toda hora, código de máquina, duración y estado se muestra con tipografía monoespaciada y cifras tabulares (`tabular-nums`).
 
@@ -33,8 +33,8 @@ La interfaz se inspira en monitores clínicos multiparámetro y centros de despa
 | Token CSS | Hex | Rol en la interfaz |
 | --- | --- | --- |
 | `--color-bg-app` | `#ADC2CB` | Fondo principal de la aplicación (lienzo base) |
-| `--color-bg-panel` | `#DEDAD7` | Contenedores internos, barra superior, panel lateral *Por asignar* y marcos de grilla |
-| `--color-bg-surface` | `#FFFFFF` | Tarjetas de terapia, celdas activas de grilla, inputs, modales y fichas clínicas |
+| `--color-bg-surface` | `#FFFFFF` | Fondo principal de cada componente de primer nivel (navbar, paneles, contenedores de vista, modales, fichas) |
+| `--color-bg-panel` | `#DEDAD7` | Fondo de componentes internos anidados dentro de superficies blanco puro (`#FFFFFF`) |
 | `--color-ink` | `#121316` | Tipografía principal, iconografía y bordes técnicos de `1px` |
 | `--color-primary` | `#92C2AD` | Color primario, acciones principales y tarjetas en estado `ASIGNADA` |
 | `--color-success` | `#6FB94D` | Confirmaciones, terapias `FINALIZADA`/`CONFIRMADA`, máquina `DISPONIBLE` y zonas de *drop* válidas |
@@ -44,8 +44,8 @@ La interfaz se inspira en monitores clínicos multiparámetro y centros de despa
 | Token CSS | Valor | Uso |
 | --- | --- | --- |
 | `--color-ink-muted` | `#4A4E57` | Texto secundario, subtítulos, metadatos de apoyo y placeholders |
-| `--color-border-strong` | `#121316` | Bordes estructurales de paneles, tarjetas, botones e inputs |
-| `--color-border-subtle` | `rgba(18, 19, 22, 0.22)` | Líneas internas de la grilla horaria y divisores secundarios |
+| `--color-border-strong` | `rgba(18, 19, 22, 0.12)` | Bordes estructurales livianos (12% opacidad) de paneles, tarjetas, botones e inputs |
+| `--color-border-subtle` | `rgba(18, 19, 22, 0.08)` | Líneas internas de la grilla horaria y divisores secundarios |
 | `--color-primary-hover` | `#7DB39B` | Hover de botones y elementos primarios |
 | `--color-success-hover` | `#5DA53D` | Hover de acciones de confirmación |
 | `--color-danger-hover` | `#8F0F0C` | Hover de acciones destructivas (cancelar/rechazar) |
@@ -139,7 +139,7 @@ Se utilizan exactamente dos familias de **Google Fonts**: `IBM Plex Sans` e `IBM
 
 ### Estructura global (App Shell)
 - **Fondo general:** `--color-bg-app` (`#ADC2CB`) con padding exterior de `16px` en escritorio (`12px` en móvil).
-- **Barra superior (`Topbar`):** altura `56px`, fondo `--color-bg-panel` (`#DEDAD7`), borde `1px solid #121316`, radio `10px`. Contiene:
+- **Barra superior (`Topbar`):** altura `56px`, fondo `--color-bg-surface` (`#FFFFFF`), borde `1px solid var(--color-border-strong)`, radio `10px`. Contiene:
   1. Identificador `DAM` + nombre de la vista actual.
   2. Navegación contextual del rol (ej. en `ADMIN_DAM`: *Despacho* / *Recursos*).
   3. Indicador de usuario autenticado (nombre, badge de rol e institución si es `MEDICO`) + botón de cierre de sesión.
@@ -147,7 +147,7 @@ Se utilizan exactamente dos familias de **Google Fonts**: `IBM Plex Sans` e `IBM
 ### Vista 1 — Tablero de Despacho (`ADMIN_DAM`)
 Basado directamente en `Desktop - 1` (`1440×1024`):
 1. **Panel izquierdo — *Por asignar* (`260px` fijo en desktop):**
-   - Fondo `#DEDAD7`, borde `1px solid #121316`, radio `10px`.
+   - Fondo `#FFFFFF` (`--color-bg-surface`), borde `1px solid var(--color-border-strong)`, radio `10px`; tarjetas o bloques internos sobre `#DEDAD7` (`--color-bg-panel`) cuando correspondan a contenedores anidados.
    - Lista vertical de tarjetas `SOLICITADA` ordenadas por prioridad (`URGENTE` → `ALTA` → `NORMAL`) y ventana horaria.
    - Cada tarjeta es arrastrable (`@dnd-kit/core`) y operable con teclado (`Tab` / flechas + `Enter`).
 2. **Lienzo central — Grilla horaria por recurso (`flex: 1`, scroll horizontal si excede viewport):**
@@ -288,8 +288,8 @@ Este bloque define la base lista para importar en `src/styles/tokens.css` y `src
   --color-danger-tint: rgba(175, 19, 15, 0.14);
 
   /* Bordes */
-  --color-border-strong: #121316;
-  --color-border-subtle: rgba(18, 19, 22, 0.22);
+  --color-border-strong: rgba(18, 19, 22, 0.12);
+  --color-border-subtle: rgba(18, 19, 22, 0.08);
   --border-thin: 1px solid var(--color-border-strong);
   --border-grid: 1px solid var(--color-border-subtle);
 
@@ -352,15 +352,19 @@ Este bloque define la base lista para importar en `src/styles/tokens.css` y `src
   color: var(--color-ink-muted);
 }
 
-/* Superficies y contenedores */
-.dam-panel {
-  background: var(--color-bg-panel);
+/* Superficies y contenedores
+ * - .dam-surface / .dam-panel: fondo principal de cada componente (#FFFFFF)
+ * - .dam-inner: fondo de componentes internos dentro de un contenedor #FFFFFF (#DEDAD7)
+ */
+.dam-panel,
+.dam-surface {
+  background: var(--color-bg-surface);
   border: var(--border-thin);
   border-radius: var(--radius-lg);
 }
 
-.dam-surface {
-  background: var(--color-bg-surface);
+.dam-inner {
+  background: var(--color-bg-panel);
   border: var(--border-thin);
   border-radius: var(--radius-lg);
 }
