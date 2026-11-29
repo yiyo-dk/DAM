@@ -1,27 +1,38 @@
+import { useState } from 'react';
+import { AppLayout } from './components/layout/AppLayout';
+import { DEFAULT_NAV_BY_ROLE, type NavbarUser } from './types/navigation';
 import styles from './App.module.css';
 
-export function App() {
-  return (
-    <div className={styles.shell}>
-      <header className={`${styles.topbar} dam-panel`}>
-        <div className={styles.brand}>
-          <span className={styles.brandCode}>DAM</span>
-          <span className={styles.divider} aria-hidden="true" />
-          <h1 className={styles.viewTitle}>Diálisis Aguda Móvil</h1>
-        </div>
-        <span className={`${styles.statusBadge} dam-mono`}>INICIALIZADO</span>
-      </header>
+const DEMO_USER: NavbarUser = {
+  fullName: 'Coordinación DAM',
+  role: 'ADMIN_DAM',
+};
 
-      <main className={`${styles.workspace} dam-panel`}>
-        <section className={`${styles.card} dam-surface`}>
-          <p className="dam-field-label">Estado del proyecto</p>
-          <h2 className={styles.cardTitle}>Base frontend lista</h2>
+export function App() {
+  const navItems = DEFAULT_NAV_BY_ROLE[DEMO_USER.role];
+  const [activeNavId, setActiveNavId] = useState<string>(navItems[0].id);
+
+  const activeItem =
+    navItems.find((item) => item.id === activeNavId) ?? navItems[0];
+
+  return (
+    <AppLayout
+      items={navItems}
+      activeItemId={activeNavId}
+      onSelectItem={setActiveNavId}
+      user={DEMO_USER}
+    >
+      <section className={`${styles.workspace} dam-surface`}>
+        <div className={`${styles.card} dam-inner`}>
+          <p className="dam-field-label">Vista activa</p>
+          <h1 className={styles.cardTitle}>{activeItem.label}</h1>
           <p className={styles.cardBody}>
-            Aplicación inicializada con React 19, TypeScript, Vite y los design
-            tokens definidos en <code>DESIGN.md</code>.
+            La barra de navegación fija está montada de forma permanente en{' '}
+            <code>AppLayout</code> y se mantiene estática en la parte superior
+            al desplazarse por cualquier vista de la aplicación.
           </p>
-        </section>
-      </main>
-    </div>
+        </div>
+      </section>
+    </AppLayout>
   );
 }

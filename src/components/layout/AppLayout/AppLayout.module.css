@@ -1,0 +1,17 @@
+.shell {
+  min-height: 100vh;
+  background-color: var(--color-bg-app);
+}
+
+.main {
+  min-height: 100vh;
+  padding: var(--topbar-offset) var(--space-4) var(--space-4);
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 767px) {
+  .main {
+    padding: var(--topbar-offset) var(--space-3) var(--space-3);
+  }
+}

@@ -13,15 +13,19 @@
   color: var(--color-ink-muted);
 }
 
-/* Superficies y contenedores */
-.dam-panel {
-  background: var(--color-bg-panel);
+/* Superficies y contenedores
+ * - .dam-surface / .dam-panel: fondo principal de cada componente (#FFFFFF)
+ * - .dam-inner: fondo de componentes internos dentro de un contenedor #FFFFFF (#DEDAD7)
+ */
+.dam-panel,
+.dam-surface {
+  background: var(--color-bg-surface);
   border: var(--border-thin);
   border-radius: var(--radius-lg);
 }
 
-.dam-surface {
-  background: var(--color-bg-surface);
+.dam-inner {
+  background: var(--color-bg-panel);
   border: var(--border-thin);
   border-radius: var(--radius-lg);
 }
