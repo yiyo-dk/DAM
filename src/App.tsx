@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AppLayout } from './components/layout/AppLayout';
 import { DEFAULT_NAV_BY_ROLE, type NavbarUser } from './types/navigation';
+import { InteractiveBoard } from './views/InteractiveBoard';
 import styles from './App.module.css';
 
 const DEMO_USER: NavbarUser = {
@@ -22,17 +23,21 @@ export function App() {
       onSelectItem={setActiveNavId}
       user={DEMO_USER}
     >
-      <section className={`${styles.workspace} dam-surface`}>
-        <div className={`${styles.card} dam-inner`}>
-          <p className="dam-field-label">Vista activa</p>
-          <h1 className={styles.cardTitle}>{activeItem.label}</h1>
-          <p className={styles.cardBody}>
-            La barra de navegación fija está montada de forma permanente en{' '}
-            <code>AppLayout</code> y se mantiene estática en la parte superior
-            al desplazarse por cualquier vista de la aplicación.
-          </p>
-        </div>
-      </section>
+      {activeNavId === 'despacho' ? (
+        <InteractiveBoard />
+      ) : (
+        <section className={`${styles.workspace} dam-surface`}>
+          <div className={`${styles.card} dam-inner`}>
+            <p className="dam-field-label">Vista activa</p>
+            <h1 className={styles.cardTitle}>{activeItem.label}</h1>
+            <p className={styles.cardBody}>
+              La barra de navegación fija está montada de forma permanente en{' '}
+              <code>AppLayout</code> y se mantiene estática en la parte superior
+              al desplazarse por cualquier vista de la aplicación.
+            </p>
+          </div>
+        </section>
+      )}
     </AppLayout>
   );
 }

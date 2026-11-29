@@ -65,6 +65,7 @@
   --topbar-inset-y: 12px;
   --topbar-offset: calc(var(--topbar-height) + var(--topbar-inset-y) * 2);
   --sidebar-width: 260px;
+  --mobile-unassigned-height: 172px;
   --hour-col-width: 152px;
 
   --z-navbar: 100;
