@@ -36,3 +36,18 @@ export function formatIsoDate(date: Date): string {
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
+
+export function formatHourMark(hour24: number): string {
+  const normalized = ((hour24 % 24) + 24) % 24;
+  const period = normalized < 12 ? 'am' : 'pm';
+  const hour12 = normalized % 12 || 12;
+  return `${hour12}:00 ${period}`;
+}
+
+export function formatTimeBadge(date: Date): string {
+  const hours24 = date.getHours();
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  const period = hours24 < 12 ? 'am' : 'pm';
+  const hour12 = hours24 % 12 || 12;
+  return `${hour12}:${minutes} ${period}`;
+}

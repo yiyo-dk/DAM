@@ -1,1 +1,1 @@
-export { CalendarPanel } from './CalendarPanel';
+export { CalendarPanel, type CalendarPanelProps } from './CalendarPanel';

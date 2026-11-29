@@ -7,3 +7,8 @@ export interface UnassignedTherapy {
   durationHours: number;
   priority: TherapyPriority;
 }
+
+export interface BoardEmployee {
+  id: string;
+  fullName: string;
+}
