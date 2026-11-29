@@ -1,39 +1,193 @@
-import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react';
-import type { BoardEmployee } from '../../../types/board';
+import { useDraggable, useDroppable } from '@dnd-kit/core';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type KeyboardEvent,
+  type RefObject,
+} from 'react';
+import type {
+  ActiveDragItem,
+  BoardEmployee,
+  DropPreviewState,
+  ScheduledTherapy,
+} from '../../../types/board';
 import {
   formatCalendarDate,
   formatHourMark,
   formatIsoDate,
+  formatTherapyTimeRange,
   formatTimeBadge,
 } from '../../../utils/date';
+import { ScheduledTherapyCard } from '../../ui/TherapyCard';
 import styles from './CalendarPanel.module.css';
+
+export const CALENDAR_START_HOUR = 7; // 7:00 am
+export const CALENDAR_END_HOUR = 22; // 10:00 pm
+export const CALENDAR_HOUR_COL_WIDTH = 152;
+export const CALENDAR_TIMELINE_PAD_X = 56;
+
+const HOURS = Array.from(
+  { length: CALENDAR_END_HOUR - CALENDAR_START_HOUR + 1 },
+  (_, index) => CALENDAR_START_HOUR + index,
+);
+const CANVAS_WIDTH =
+  CALENDAR_TIMELINE_PAD_X * 2 + (HOURS.length - 1) * CALENDAR_HOUR_COL_WIDTH;
+
+export function hourToTimelinePx(decimalHour: number): number {
+  return (
+    CALENDAR_TIMELINE_PAD_X +
+    (decimalHour - CALENDAR_START_HOUR) * CALENDAR_HOUR_COL_WIDTH
+  );
+}
 
 export interface CalendarPanelProps {
   employees: BoardEmployee[];
+  scheduledTherapies: ScheduledTherapy[];
+  dropPreview?: DropPreviewState | null;
+  rejectedTherapyId?: string | null;
+  rowsAreaRef?: RefObject<HTMLDivElement | null>;
+  onKeyboardReassign?: (item: ActiveDragItem) => void;
 }
 
-const START_HOUR = 7; // 7:00 am
-const END_HOUR = 22; // 10:00 pm
-const HOURS = Array.from(
-  { length: END_HOUR - START_HOUR + 1 },
-  (_, index) => START_HOUR + index,
-);
-const HOUR_COL_WIDTH = 152;
-const TIMELINE_PAD_X = 56;
-const CANVAS_WIDTH =
-  TIMELINE_PAD_X * 2 + (HOURS.length - 1) * HOUR_COL_WIDTH;
+interface PositionedTherapyItemProps {
+  therapy: ScheduledTherapy;
+  isRejected: boolean;
+  onKeyboardReassign?: (item: ActiveDragItem) => void;
+}
 
-export function CalendarPanel({ employees }: CalendarPanelProps) {
+function PositionedTherapyItem({
+  therapy,
+  isRejected,
+  onKeyboardReassign,
+}: PositionedTherapyItemProps) {
+  const canDrag = therapy.status === 'ASIGNADA';
+  const dragData: ActiveDragItem = { kind: 'scheduled', therapy };
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: `scheduled:${therapy.id}`,
+    data: dragData,
+    disabled: !canDrag,
+  });
+
+  const leftPx = hourToTimelinePx(therapy.startHour);
+  const widthPx =
+    (therapy.endHour - therapy.startHour) * CALENDAR_HOUR_COL_WIDTH;
+
+  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (!canDrag) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      onKeyboardReassign?.(dragData);
+    }
+  }
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={styles.cardSlot}
+      style={{
+        left: `${leftPx}px`,
+        width: `${widthPx}px`,
+      }}
+    >
+      <ScheduledTherapyCard
+        therapy={therapy}
+        isInteractive={canDrag}
+        isDragging={isDragging}
+        isRejected={isRejected}
+        {...(canDrag ? listeners : {})}
+        {...(canDrag ? attributes : {})}
+        tabIndex={canDrag ? 0 : undefined}
+        onKeyDown={canDrag ? handleKeyDown : undefined}
+      />
+    </div>
+  );
+}
+
+interface DroppableEmployeeRowProps {
+  employee: BoardEmployee;
+  therapies: ScheduledTherapy[];
+  preview: DropPreviewState | null;
+  rejectedTherapyId?: string | null;
+  onKeyboardReassign?: (item: ActiveDragItem) => void;
+}
+
+function DroppableEmployeeRow({
+  employee,
+  therapies,
+  preview,
+  rejectedTherapyId,
+  onKeyboardReassign,
+}: DroppableEmployeeRowProps) {
+  const { setNodeRef, isOver } = useDroppable({
+    id: `nurse-row:${employee.id}`,
+    data: { nurseId: employee.id },
+  });
+
+  const previewLeft = preview ? hourToTimelinePx(preview.startHour) : 0;
+  const previewWidth = preview
+    ? (preview.endHour - preview.startHour) * CALENDAR_HOUR_COL_WIDTH
+    : 0;
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={`${styles.timelineRow} ${isOver ? styles.timelineRowActive : ''}`}
+    >
+      {therapies.map((therapy) => (
+        <PositionedTherapyItem
+          key={therapy.id}
+          therapy={therapy}
+          isRejected={rejectedTherapyId === therapy.id}
+          onKeyboardReassign={onKeyboardReassign}
+        />
+      ))}
+
+      {preview && (
+        <div
+          className={`${styles.dropPreview} ${
+            preview.valid ? styles.dropPreviewValid : styles.dropPreviewConflict
+          }`}
+          style={{
+            left: `${previewLeft}px`,
+            width: `${previewWidth}px`,
+          }}
+          aria-hidden="true"
+        >
+          <span className={`${styles.previewTime} dam-mono`}>
+            {formatTherapyTimeRange(preview.startHour, preview.endHour)}
+          </span>
+          <span className={`${styles.previewHint} dam-mono`}>
+            {preview.valid
+              ? `Disponible · ${preview.machine?.name ?? ''}`
+              : (preview.conflictReason ?? 'Bloque no disponible')}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function CalendarPanel({
+  employees,
+  scheduledTherapies,
+  dropPreview = null,
+  rejectedTherapyId,
+  rowsAreaRef,
+  onKeyboardReassign,
+}: CalendarPanelProps) {
   const sliderId = useId();
   const scrollerRef = useRef<HTMLDivElement>(null);
 
-  const [now, setNow] = useState<Date>(() => new Date());
+  const [effectiveNow, setEffectiveNow] = useState<Date>(() => new Date());
   const [scrollLeft, setScrollLeft] = useState(0);
   const [maxScroll, setMaxScroll] = useState(0);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      setNow(new Date());
+      setEffectiveNow(new Date());
     }, 30_000);
     return () => window.clearInterval(timer);
   }, []);
@@ -80,15 +234,23 @@ export function CalendarPanel({ employees }: CalendarPanelProps) {
     }
   }
 
-  const decimalHour = now.getHours() + now.getMinutes() / 60;
-  const isWithinShift = decimalHour >= START_HOUR && decimalHour <= END_HOUR;
-  const currentTimeOffset = isWithinShift
-    ? TIMELINE_PAD_X + (decimalHour - START_HOUR) * HOUR_COL_WIDTH
-    : null;
+  const decimalHour = effectiveNow.getHours() + effectiveNow.getMinutes() / 60;
+  const isWithinShift =
+    decimalHour >= CALENDAR_START_HOUR && decimalHour <= CALENDAR_END_HOUR;
+  const currentTimeOffset = isWithinShift ? hourToTimelinePx(decimalHour) : null;
+
+  const pastWidthPx =
+    decimalHour <= CALENDAR_START_HOUR
+      ? 0
+      : decimalHour >= CALENDAR_END_HOUR
+        ? CANVAS_WIDTH
+        : hourToTimelinePx(decimalHour);
 
   const visibleStartHour = Math.min(
-    END_HOUR,
-    Math.floor(START_HOUR + Math.max(0, scrollLeft) / HOUR_COL_WIDTH),
+    CALENDAR_END_HOUR,
+    Math.floor(
+      CALENDAR_START_HOUR + Math.max(0, scrollLeft) / CALENDAR_HOUR_COL_WIDTH,
+    ),
   );
 
   return (
@@ -100,8 +262,8 @@ export function CalendarPanel({ employees }: CalendarPanelProps) {
         <h2 id="calendar-panel-title" className={styles.title}>
           Calendario
         </h2>
-        <time className={styles.date} dateTime={formatIsoDate(now)}>
-          {formatCalendarDate(now)}
+        <time className={styles.date} dateTime={formatIsoDate(effectiveNow)}>
+          {formatCalendarDate(effectiveNow)}
         </time>
       </header>
 
@@ -122,7 +284,7 @@ export function CalendarPanel({ employees }: CalendarPanelProps) {
               Línea de tiempo
             </label>
             <span className={`${styles.sliderRangeLabel} dam-mono`}>
-              {formatHourMark(START_HOUR)}
+              {formatHourMark(CALENDAR_START_HOUR)}
             </span>
             <input
               id={sliderId}
@@ -138,7 +300,7 @@ export function CalendarPanel({ employees }: CalendarPanelProps) {
               aria-valuetext={`Vista desde ${formatHourMark(visibleStartHour)}`}
             />
             <span className={`${styles.sliderRangeLabel} dam-mono`}>
-              {formatHourMark(END_HOUR)}
+              {formatHourMark(CALENDAR_END_HOUR)}
             </span>
           </div>
 
@@ -170,12 +332,12 @@ export function CalendarPanel({ employees }: CalendarPanelProps) {
                 style={{ width: `${CANVAS_WIDTH}px` }}
               >
                 <div className={styles.timeAxisRow}>
-                  {HOURS.map((hour, index) => (
+                  {HOURS.map((hour) => (
                     <span
                       key={hour}
                       className={`${styles.hourLabel} dam-mono`}
                       style={{
-                        left: `${TIMELINE_PAD_X + index * HOUR_COL_WIDTH}px`,
+                        left: `${hourToTimelinePx(hour)}px`,
                       }}
                     >
                       {formatHourMark(hour)}
@@ -186,21 +348,28 @@ export function CalendarPanel({ employees }: CalendarPanelProps) {
                     <span
                       className={`${styles.currentTimeBadge} dam-mono`}
                       style={{ left: `${currentTimeOffset}px` }}
-                      aria-label={`Hora actual ${formatTimeBadge(now)}`}
+                      aria-label={`Hora actual ${formatTimeBadge(effectiveNow)}`}
                     >
-                      {formatTimeBadge(now)}
+                      {formatTimeBadge(effectiveNow)}
                     </span>
                   )}
                 </div>
 
-                <div className={styles.rowsArea}>
+                <div ref={rowsAreaRef} className={styles.rowsArea}>
                   <div className={styles.verticalLinesLayer} aria-hidden="true">
-                    {HOURS.map((hour, index) => (
+                    {pastWidthPx > 0 && (
+                      <div
+                        className={styles.pastZone}
+                        style={{ width: `${pastWidthPx}px` }}
+                      />
+                    )}
+
+                    {HOURS.map((hour) => (
                       <div
                         key={hour}
                         className={styles.hourGridLine}
                         style={{
-                          left: `${TIMELINE_PAD_X + index * HOUR_COL_WIDTH}px`,
+                          left: `${hourToTimelinePx(hour)}px`,
                         }}
                       />
                     ))}
@@ -213,9 +382,24 @@ export function CalendarPanel({ employees }: CalendarPanelProps) {
                     )}
                   </div>
 
-                  {employees.map((employee) => (
-                    <div key={employee.id} className={styles.timelineRow} />
-                  ))}
+                  {employees.map((employee) => {
+                    const rowTherapies = scheduledTherapies.filter(
+                      (item) => item.nurseId === employee.id,
+                    );
+                    const rowPreview =
+                      dropPreview?.nurseId === employee.id ? dropPreview : null;
+
+                    return (
+                      <DroppableEmployeeRow
+                        key={employee.id}
+                        employee={employee}
+                        therapies={rowTherapies}
+                        preview={rowPreview}
+                        rejectedTherapyId={rejectedTherapyId}
+                        onKeyboardReassign={onKeyboardReassign}
+                      />
+                    );
+                  })}
                 </div>
               </div>
             </div>

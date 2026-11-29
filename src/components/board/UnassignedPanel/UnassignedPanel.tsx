@@ -1,21 +1,62 @@
-import type { UnassignedTherapy } from '../../../types/board';
+import { useDraggable } from '@dnd-kit/core';
+import type { KeyboardEvent } from 'react';
+import type { ActiveDragItem, UnassignedTherapy } from '../../../types/board';
+import { UnassignedTherapyCard } from '../../ui/TherapyCard';
 import styles from './UnassignedPanel.module.css';
 
 export interface UnassignedPanelProps {
   items: UnassignedTherapy[];
+  rejectedTherapyId?: string | null;
+  onKeyboardAssign?: (item: ActiveDragItem) => void;
 }
 
-function formatDuration(hours: number): string {
-  return hours === 1 ? '1 hora' : `${hours} horas`;
+interface DraggableUnassignedItemProps {
+  item: UnassignedTherapy;
+  isRejected: boolean;
+  onKeyboardAssign?: (item: ActiveDragItem) => void;
 }
 
-function formatPriorityLabel(priority: UnassignedTherapy['priority']): string {
-  if (priority === 'URGENTE') return 'Urgente';
-  if (priority === 'ALTA') return 'Alta';
-  return 'Pendiente';
+function DraggableUnassignedItem({
+  item,
+  isRejected,
+  onKeyboardAssign,
+}: DraggableUnassignedItemProps) {
+  const dragData: ActiveDragItem = { kind: 'unassigned', therapy: item };
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: `unassigned:${item.id}`,
+    data: dragData,
+  });
+
+  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      onKeyboardAssign?.(dragData);
+    }
+  }
+
+  return (
+    <li ref={setNodeRef} className={styles.listItem}>
+      <UnassignedTherapyCard
+        therapy={item}
+        isDragging={isDragging}
+        isRejected={isRejected}
+        {...listeners}
+        {...attributes}
+        tabIndex={0}
+        onKeyDown={handleKeyDown}
+        aria-label={`${item.patientName}, ${item.location}, ${item.durationHours} horas, ${
+          item.priority === 'URGENTE' ? 'Urgente' : 'Pendiente'
+        }. Arrastra al calendario o presiona Enter para asignar.`}
+      />
+    </li>
+  );
 }
 
-export function UnassignedPanel({ items }: UnassignedPanelProps) {
+export function UnassignedPanel({
+  items,
+  rejectedTherapyId,
+  onKeyboardAssign,
+}: UnassignedPanelProps) {
   return (
     <aside
       className={`${styles.panel} dam-panel`}
@@ -43,30 +84,14 @@ export function UnassignedPanel({ items }: UnassignedPanelProps) {
           </div>
         ) : (
           <ul className={styles.list} aria-label="Solicitudes por asignar">
-            {items.map((item) => {
-              const isUrgent = item.priority === 'URGENTE';
-              return (
-                <li key={item.id}>
-                  <article
-                    className={`${styles.card} ${isUrgent ? styles.cardUrgent : ''}`}
-                    tabIndex={0}
-                  >
-                    <h3 className={styles.patientName}>{item.patientName}</h3>
-                    <dl className={styles.meta}>
-                      <dt className={styles.metaLabel}>Ubicación</dt>
-                      <dd className={styles.metaValue}>{item.location}</dd>
-                      <dt className={styles.metaLabel}>Tiempo</dt>
-                      <dd className={styles.metaValue}>
-                        {formatDuration(item.durationHours)}
-                      </dd>
-                    </dl>
-                    <p className={styles.status}>
-                      {formatPriorityLabel(item.priority)}
-                    </p>
-                  </article>
-                </li>
-              );
-            })}
+            {items.map((item) => (
+              <DraggableUnassignedItem
+                key={item.id}
+                item={item}
+                isRejected={rejectedTherapyId === item.id}
+                onKeyboardAssign={onKeyboardAssign}
+              />
+            ))}
           </ul>
         )}
       </div>
