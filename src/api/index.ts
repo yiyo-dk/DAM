@@ -1,11 +1,28 @@
 export {
+  addTherapyComment,
+  advanceTherapy,
   assignTherapy,
+  cancelTherapy,
+  confirmTherapy,
+  createTherapy,
   fetchBoardData,
+  fetchDoctorTherapies,
+  fetchNurseTherapies,
+  fetchTherapyDetail,
+  rejectTherapy,
+  updateTherapy,
   type ApiResult,
   type AssignTherapyInput,
   type AssignTherapyResult,
   type BoardDataSnapshot,
 } from './therapies';
+
+export {
+  EXAMS_BUCKET,
+  getAttachmentSignedUrl,
+  listTherapyAttachments,
+  uploadTherapyAttachment,
+} from './attachments';
 
 export {
   createDamError,
@@ -14,3 +31,11 @@ export {
   type DamApiError,
   type DamErrorCode,
 } from './errors';
+
+export {
+  getDemoCurrentUser,
+  getDemoInstitutions,
+  getDemoProfiles,
+  resetDemoStore,
+  setDemoCurrentUser,
+} from './demoStore';
