@@ -1,0 +1,435 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  flex: 1;
+}
+
+.headerCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+
+.headerText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.title {
+  font-family: var(--font-sans);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+}
+
+.pendingChip {
+  padding: 2px var(--space-2);
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-success);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.subtitle {
+  font-size: var(--text-meta);
+  color: var(--color-ink-muted);
+}
+
+.loadingShell,
+.emptyWrap {
+  padding: var(--space-4);
+}
+
+.masterDetail {
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.listPanel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.filterHeader {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-bottom: var(--border-thin);
+}
+
+.filterChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.filterChip {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: var(--border-thin);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-surface);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.filterChip:hover {
+  background-color: var(--color-bg-panel);
+}
+
+.filterChipActive {
+  background-color: var(--color-primary);
+  border-color: var(--color-ink);
+}
+
+.priorityFilterRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.prioritySelect {
+  min-height: 34px;
+  padding: 0 var(--space-3);
+  border: var(--border-thin);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-surface);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.innerEmpty {
+  padding: var(--space-4);
+}
+
+.therapyList {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.listCard {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--border-thin);
+  border-left-width: 4px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-surface);
+  color: var(--color-ink);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-fluid),
+    border-color var(--duration-fast) var(--ease-fluid);
+}
+
+.listCard:hover {
+  background-color: var(--color-bg-panel);
+}
+
+.listCardSelected {
+  background-color: var(--color-primary-tint);
+  border-color: var(--color-ink);
+}
+
+.stripe_URGENTE {
+  border-left-color: var(--color-danger);
+}
+
+.stripe_ALTA {
+  border-left-color: var(--color-warning);
+}
+
+.stripe_NORMAL {
+  border-left-color: var(--color-bg-app);
+}
+
+.listCardTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.patientName {
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.listCardMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.refText {
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+}
+
+.listCardBottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
+}
+
+.detailPanel {
+  padding: var(--space-5);
+}
+
+.detailContent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.detailHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: var(--border-thin);
+}
+
+.detailTitleGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.detailBadges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.orderCode {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-ink-muted);
+}
+
+.detailPatient {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.detailSubtitle {
+  font-size: var(--text-meta);
+  color: var(--color-ink-muted);
+}
+
+.detailActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.confirmBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 2px solid var(--color-success);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-success-tint);
+}
+
+.confirmHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.confirmTitle {
+  font-size: var(--text-md);
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.nurseReportBox {
+  padding: var(--space-3);
+  border: var(--border-thin);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.nurseReportBody {
+  font-size: var(--text-meta);
+  line-height: 1.45;
+  color: var(--color-ink);
+}
+
+.confirmForm,
+.cancelForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.confirmFooter {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-1);
+}
+
+.closedBanner {
+  padding: var(--space-4);
+  border: 1px solid var(--color-ink);
+  border-left: 4px solid var(--color-success);
+  border-radius: var(--radius-md);
+  background-color: var(--color-success-tint);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.closedComment {
+  font-size: var(--text-meta);
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.metaGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.metaCell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.metaValue {
+  font-size: var(--text-meta);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.sectionBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sectionTitle {
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.clinicalText {
+  font-size: var(--text-base);
+  line-height: 1.5;
+  color: var(--color-ink);
+}
+
+.textarea {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-surface);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-meta);
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.textarea[aria-invalid='true'] {
+  border: 2px solid var(--color-danger);
+  background-color: var(--color-danger-tint);
+}
+
+.errorText {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-danger);
+}
+
+.cancelWarning {
+  font-size: var(--text-meta);
+  line-height: 1.45;
+  color: var(--color-ink);
+  padding: var(--space-3);
+  border: var(--border-thin);
+  border-left: 4px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  background-color: var(--color-danger-tint);
+}
+
+@media (max-width: 1023px) {
+  .masterDetail {
+    grid-template-columns: 1fr;
+  }
+
+  .therapyList {
+    max-height: 360px;
+  }
+}
+
+@media (max-width: 767px) {
+  .headerCard,
+  .detailPanel {
+    padding: var(--space-4);
+  }
+
+  .metaGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .filterChip {
+    min-height: 40px;
+  }
+}

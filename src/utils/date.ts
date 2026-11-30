@@ -99,3 +99,37 @@ export function decimalHourToDate(baseDate: Date, decimalHour: number): Date {
   result.setHours(hours, minutes, 0, 0);
   return result;
 }
+
+export function formatDateTimeShort(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  const day = date.getDate();
+  const month = SHORT_MONTHS_ES[date.getMonth()];
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${day} ${month} · ${hours}:${minutes}`;
+}
+
+export function formatIsoTimeRange(startIso: string, endIso: string): string {
+  const start = new Date(startIso);
+  const end = new Date(endIso);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    return '—';
+  }
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const startStr = `${pad(start.getHours())}:${pad(start.getMinutes())}`;
+  const endStr = `${pad(end.getHours())}:${pad(end.getMinutes())}`;
+  const hours = Number(
+    ((end.getTime() - start.getTime()) / 3_600_000).toFixed(1),
+  );
+  return `${startStr}–${endStr} · ${hours} h`;
+}
+
+export function toLocalDateTimeInput(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
+}
