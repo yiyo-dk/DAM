@@ -11,6 +11,11 @@ export type DamErrorCode =
   | 'DAM_COMMENT_REQUIRED'
   | 'DAM_INVALID_TIME_RANGE'
   | 'DAM_PAST_TIME'
+  | 'DAM_INVALID_FILE_TYPE'
+  | 'DAM_FILE_TOO_LARGE'
+  | 'DAM_UPLOAD_ERROR'
+  | 'DAM_EDIT_LOCKED'
+  | 'DAM_AUTH_REQUIRED'
   | 'DAM_CONFIG_ERROR'
   | 'DAM_NETWORK_ERROR'
   | 'DAM_UNKNOWN_ERROR';
@@ -46,6 +51,16 @@ export const DAM_ERROR_MESSAGES: Record<DamErrorCode, string> = {
     'La hora de término debe ser posterior a la hora de inicio.',
   DAM_PAST_TIME:
     'No es posible asignar una terapia en un horario que ya pasó.',
+  DAM_INVALID_FILE_TYPE:
+    'Formato de archivo no permitido. Solo se aceptan PDF, PNG o JPG.',
+  DAM_FILE_TOO_LARGE:
+    'El archivo supera el tamaño máximo permitido (5 MB).',
+  DAM_UPLOAD_ERROR:
+    'No se pudo subir el examen adjunto. Intenta nuevamente.',
+  DAM_EDIT_LOCKED:
+    'La solicitud ya no puede editarse porque fue asignada o iniciada.',
+  DAM_AUTH_REQUIRED:
+    'Debes iniciar sesión para realizar esta operación.',
   DAM_CONFIG_ERROR:
     'Falta configurar la conexión con el servidor (variables de entorno de Supabase).',
   DAM_NETWORK_ERROR:
@@ -67,6 +82,11 @@ const KNOWN_DAM_CODES: DamErrorCode[] = [
   'DAM_COMMENT_REQUIRED',
   'DAM_INVALID_TIME_RANGE',
   'DAM_PAST_TIME',
+  'DAM_INVALID_FILE_TYPE',
+  'DAM_FILE_TOO_LARGE',
+  'DAM_UPLOAD_ERROR',
+  'DAM_EDIT_LOCKED',
+  'DAM_AUTH_REQUIRED',
   'DAM_CONFIG_ERROR',
 ];
 
@@ -77,6 +97,7 @@ const REFRESH_BOARD_CODES = new Set<DamErrorCode>([
   'DAM_NOT_FOUND',
   'DAM_INVALID_TRANSITION',
   'DAM_MACHINE_UNAVAILABLE',
+  'DAM_EDIT_LOCKED',
 ]);
 
 const RETRYABLE_CODES = new Set<DamErrorCode>([
@@ -144,10 +165,27 @@ export function parseDamError(error: unknown): DamApiError {
     return createDamError('DAM_FORBIDDEN', rawMessage);
   }
 
+  const lowerRaw = rawMessage.toLowerCase();
+
+  if (lowerRaw.includes('mime type') || lowerRaw.includes('invalid file type')) {
+    return createDamError('DAM_INVALID_FILE_TYPE', rawMessage);
+  }
+
+  if (
+    lowerRaw.includes('payload too large') ||
+    lowerRaw.includes('exceeded the maximum allowed size')
+  ) {
+    return createDamError('DAM_FILE_TOO_LARGE', rawMessage);
+  }
+
+  if (lowerRaw.includes('jwt') || lowerRaw.includes('not authenticated')) {
+    return createDamError('DAM_AUTH_REQUIRED', rawMessage);
+  }
+
   if (
     error instanceof TypeError ||
-    rawMessage.toLowerCase().includes('failed to fetch') ||
-    rawMessage.toLowerCase().includes('network')
+    lowerRaw.includes('failed to fetch') ||
+    lowerRaw.includes('network')
   ) {
     return createDamError('DAM_NETWORK_ERROR', rawMessage);
   }
