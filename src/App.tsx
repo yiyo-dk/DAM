@@ -1,43 +1,99 @@
 import { useState } from 'react';
-import { AppLayout } from './components/layout/AppLayout';
-import { DEFAULT_NAV_BY_ROLE, type NavbarUser } from './types/navigation';
-import { InteractiveBoard } from './views/InteractiveBoard';
+import {
+  getDemoCurrentUser,
+  getDemoProfiles,
+  setDemoCurrentUser,
+} from './api';
 import styles from './App.module.css';
-
-const DEMO_USER: NavbarUser = {
-  fullName: 'Coordinación DAM',
-  role: 'ADMIN_DAM',
-};
+import { AppLayout } from './components/layout/AppLayout';
+import { isSupabaseConfigured } from './lib/supabase';
+import { DEFAULT_NAV_BY_ROLE, ROLE_LABELS } from './types/navigation';
+import type { UserProfile } from './types/therapy';
+import { DoctorPortal } from './views/DoctorPortal';
+import { InteractiveBoard } from './views/InteractiveBoard';
+import { NursePanel } from './views/NursePanel';
 
 export function App() {
-  const navItems = DEFAULT_NAV_BY_ROLE[DEMO_USER.role];
+  const isDemoMode = !isSupabaseConfigured();
+  const demoProfiles = isDemoMode ? getDemoProfiles() : [];
+
+  const [currentUser, setCurrentUser] = useState<UserProfile>(() =>
+    getDemoCurrentUser(),
+  );
+  const navItems = DEFAULT_NAV_BY_ROLE[currentUser.role];
   const [activeNavId, setActiveNavId] = useState<string>(navItems[0].id);
 
   const activeItem =
     navItems.find((item) => item.id === activeNavId) ?? navItems[0];
 
+  function handleSwitchDemoUser(userId: string) {
+    const res = setDemoCurrentUser(userId);
+    if (!res.ok) return;
+    setCurrentUser(res.data);
+    setActiveNavId(DEFAULT_NAV_BY_ROLE[res.data.role][0].id);
+  }
+
+  const demoSwitcherSlot = isDemoMode ? (
+    <div className={styles.roleSwitcher}>
+      <label htmlFor="demo-role-select" className="sr-only">
+        Cambiar perfil de demostración
+      </label>
+      <select
+        id="demo-role-select"
+        className={`${styles.roleSelect} dam-mono`}
+        aria-label="Cambiar perfil de demostración"
+        value={currentUser.id}
+        onChange={(e) => handleSwitchDemoUser(e.target.value)}
+      >
+        {demoProfiles.map((profile) => (
+          <option key={profile.id} value={profile.id}>
+            {ROLE_LABELS[profile.role]} · {profile.fullName}
+          </option>
+        ))}
+      </select>
+    </div>
+  ) : undefined;
+
+  function renderWorkspace() {
+    if (currentUser.role === 'ADMIN_DAM' && activeItem.id === 'despacho') {
+      return <InteractiveBoard key={currentUser.id} />;
+    }
+
+    if (currentUser.role === 'MEDICO') {
+      return <DoctorPortal key={currentUser.id} currentUser={currentUser} />;
+    }
+
+    if (currentUser.role === 'ENFERMERO') {
+      return <NursePanel key={currentUser.id} currentUser={currentUser} />;
+    }
+
+    return (
+      <section className={`${styles.workspace} dam-surface`}>
+        <div className={`${styles.card} dam-inner`}>
+          <p className="dam-field-label">Vista en desarrollo</p>
+          <h1 className={styles.cardTitle}>{activeItem.label}</h1>
+          <p className={styles.cardBody}>
+            Esta sección administrativa está planificada para la integración de
+            gestión de catálogo y reportes generales de <code>ADMIN_DAM</code>.
+          </p>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <AppLayout
       items={navItems}
-      activeItemId={activeNavId}
+      activeItemId={activeItem.id}
       onSelectItem={setActiveNavId}
-      user={DEMO_USER}
+      user={{
+        fullName: currentUser.fullName,
+        role: currentUser.role,
+        institutionName: currentUser.institutionName,
+      }}
+      rightSlot={demoSwitcherSlot}
     >
-      {activeNavId === 'despacho' ? (
-        <InteractiveBoard />
-      ) : (
-        <section className={`${styles.workspace} dam-surface`}>
-          <div className={`${styles.card} dam-inner`}>
-            <p className="dam-field-label">Vista activa</p>
-            <h1 className={styles.cardTitle}>{activeItem.label}</h1>
-            <p className={styles.cardBody}>
-              La barra de navegación fija está montada de forma permanente en{' '}
-              <code>AppLayout</code> y se mantiene estática en la parte superior
-              al desplazarse por cualquier vista de la aplicación.
-            </p>
-          </div>
-        </section>
-      )}
+      {renderWorkspace()}
     </AppLayout>
   );
 }
