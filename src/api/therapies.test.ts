@@ -484,4 +484,47 @@ describe('Flujo E2E completo, aislamiento por rol y concurrencia (demoStore)', (
     });
     expect(rejected.ok && rejected.data.status === 'RECHAZADA').toBe(true);
   });
+
+  it('expone dateKey por fecha en fetchBoardData y permite agendar/reprogramar terapias en otros días', async () => {
+    setDemoCurrentUser(SEED_IDS.adminDam);
+    const initial = await fetchBoardData();
+    expect(initial.ok).toBe(true);
+    if (!initial.ok) return;
+
+    const distinctDays = new Set(
+      initial.data.scheduledTherapies.map((t) => t.dateKey),
+    );
+    expect(distinctDays.size).toBeGreaterThanOrEqual(3);
+
+    // Programar solicitud pendiente para dentro de 3 días (09:00–12:00)
+    const targetDay = new Date();
+    targetDay.setDate(targetDay.getDate() + 3);
+    targetDay.setHours(9, 0, 0, 0);
+    const targetEnd = new Date(targetDay);
+    targetEnd.setHours(12, 0, 0, 0);
+
+    const assigned = await assignTherapy({
+      therapyId: SEED_IDS.therapySolicitadaUrgente,
+      nurseId: SEED_IDS.nurseAna,
+      machineId: SEED_IDS.machine01,
+      scheduledStart: targetDay,
+      scheduledEnd: targetEnd,
+      expectedVersion: 1,
+    });
+    expect(assigned.ok).toBe(true);
+
+    const updated = await fetchBoardData();
+    expect(updated.ok).toBe(true);
+    if (!updated.ok) return;
+
+    const found = updated.data.scheduledTherapies.find(
+      (t) => t.id === SEED_IDS.therapySolicitadaUrgente,
+    );
+    expect(found).toBeDefined();
+    expect(found?.startHour).toBe(9);
+    expect(found?.endHour).toBe(12);
+    expect(found?.dateKey).toBe(
+      `${targetDay.getFullYear()}-${String(targetDay.getMonth() + 1).padStart(2, '0')}-${String(targetDay.getDate()).padStart(2, '0')}`,
+    );
+  });
 });

@@ -31,6 +31,8 @@ export interface UnassignedTherapy {
   durationHours: number;
   priority: TherapyPriority;
   version: number;
+  windowStart?: string;
+  windowEnd?: string;
 }
 
 export interface ScheduledTherapy {
@@ -40,16 +42,29 @@ export interface ScheduledTherapy {
   nurseId: string;
   machineId: string;
   machineName: string;
+  dateKey: string;
   startHour: number;
   endHour: number;
   status: Exclude<TherapyStatus, 'SOLICITADA'>;
   priority: TherapyPriority;
   version: number;
+  windowStart?: string;
+  windowEnd?: string;
 }
 
 export type ActiveDragItem =
   | { kind: 'unassigned'; therapy: UnassignedTherapy }
   | { kind: 'scheduled'; therapy: ScheduledTherapy };
+
+export interface AssignModalPrefill {
+  dateKey: string;
+  nurseId?: string;
+  startHour?: number;
+}
+
+export type AssignModalRequest =
+  | { mode: 'therapy'; target: ActiveDragItem; preferredDateKey?: string }
+  | { mode: 'slot'; prefill: AssignModalPrefill };
 
 export interface DropPreviewState {
   nurseId: string;

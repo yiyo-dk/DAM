@@ -38,6 +38,7 @@ import type {
   UploadAttachmentInput,
   UserProfile,
 } from '../types/therapy';
+import { scheduledRangeToLocalDayHours } from '../utils/date';
 import { rangesOverlap } from '../utils/slotValidation';
 import { createDamError } from './errors';
 import type {
@@ -62,11 +63,6 @@ function generateId(): string {
     return crypto.randomUUID();
   }
   return `demo-${Date.now()}-${Math.random().toString(16).slice(2, 10)}`;
-}
-
-function isoToDecimalHour(iso: string): number {
-  const date = new Date(iso);
-  return date.getHours() + date.getMinutes() / 60;
 }
 
 function cloneDetail(item: TherapyDetail): TherapyDetail {
@@ -175,6 +171,8 @@ export async function demoFetchBoardData(): Promise<
         durationHours: t.durationHours,
         priority: t.priority,
         version: t.version,
+        windowStart: t.windowStart,
+        windowEnd: t.windowEnd,
       });
     } else if (
       t.nurseId &&
@@ -182,6 +180,10 @@ export async function demoFetchBoardData(): Promise<
       t.scheduledStart &&
       t.scheduledEnd
     ) {
+      const { dateKey, startHour, endHour } = scheduledRangeToLocalDayHours(
+        t.scheduledStart,
+        t.scheduledEnd,
+      );
       scheduledTherapies.push({
         id: t.id,
         patientName: t.patientName,
@@ -189,11 +191,14 @@ export async function demoFetchBoardData(): Promise<
         nurseId: t.nurseId,
         machineId: t.machineId,
         machineName: t.machineName ?? `Máquina ${t.machineCode ?? ''}`.trim(),
-        startHour: isoToDecimalHour(t.scheduledStart),
-        endHour: isoToDecimalHour(t.scheduledEnd),
+        dateKey,
+        startHour,
+        endHour,
         status: t.status,
         priority: t.priority,
         version: t.version,
+        windowStart: t.windowStart,
+        windowEnd: t.windowEnd,
       });
     }
   }
