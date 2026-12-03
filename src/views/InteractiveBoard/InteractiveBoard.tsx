@@ -44,6 +44,7 @@ import type {
 import { decimalHourToDate, formatTherapyTimeRange } from '../../utils/date';
 import { evaluateSlotAvailability } from '../../utils/slotValidation';
 import styles from './InteractiveBoard.module.css';
+import { useRealtimeRefresh } from '../../hooks/useRealtimeRefresh';
 
 const boardCollisionDetection: CollisionDetection = (args) => {
   const pointerCollisions = pointerWithin(args);
@@ -115,6 +116,12 @@ export function InteractiveBoard() {
   useEffect(() => {
     void loadBoard(true);
   }, [loadBoard]);
+
+  useRealtimeRefresh(
+    useCallback(() => {
+      void loadBoard(false);
+    }, [loadBoard]),
+  );
 
   useEffect(() => {
     const timer = window.setInterval(() => {

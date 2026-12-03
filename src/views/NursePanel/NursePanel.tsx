@@ -28,6 +28,7 @@ import {
 } from '../../types/therapy';
 import { formatIsoTimeRange } from '../../utils/date';
 import styles from './NursePanel.module.css';
+import { useRealtimeRefresh } from '../../hooks/useRealtimeRefresh';
 
 export interface NursePanelProps {
   currentUser: UserProfile;
@@ -104,8 +105,10 @@ export function NursePanel({ currentUser }: NursePanelProps) {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  const loadTherapies = useCallback(async () => {
-    setLoading(true);
+  const loadTherapies = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+    }
     setLoadError(null);
 
     const res = await fetchNurseTherapies();
@@ -122,6 +125,12 @@ export function NursePanel({ currentUser }: NursePanelProps) {
   useEffect(() => {
     void loadTherapies();
   }, [loadTherapies, currentUser.id]);
+
+  useRealtimeRefresh(
+    useCallback(() => {
+      void loadTherapies(true);
+    }, [loadTherapies]),
+  );
 
   const { activeItems, historyItems } = useMemo(() => {
     const active = therapies

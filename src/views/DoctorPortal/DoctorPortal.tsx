@@ -37,6 +37,7 @@ import {
 import { formatDateTimeShort, formatIsoTimeRange } from '../../utils/date';
 import styles from './DoctorPortal.module.css';
 import { NewTherapyModal } from './NewTherapyModal';
+import { useRealtimeRefresh } from '../../hooks/useRealtimeRefresh';
 
 export interface DoctorPortalProps {
   currentUser: UserProfile;
@@ -131,8 +132,10 @@ export function DoctorPortal({ currentUser }: DoctorPortalProps) {
   }, [toast]);
 
   const loadList = useCallback(
-    async (preferredId?: string | null) => {
-      setLoadingList(true);
+    async (preferredId?: string | null, silent = false) => {
+      if (!silent) {
+        setLoadingList(true);
+      }
       setListError(null);
 
       const res = await fetchDoctorTherapies();
@@ -160,12 +163,15 @@ export function DoctorPortal({ currentUser }: DoctorPortalProps) {
     [],
   );
 
-  const loadDetail = useCallback(async (therapyId: string) => {
-    setLoadingDetail(true);
+  const loadDetail = useCallback(async (therapyId: string, silent = false) => {
+    if (!silent) {
+      setLoadingDetail(true);
+    }
     setDetailError(null);
 
     const res = await fetchTherapyDetail(therapyId);
     if (!res.ok) {
+      if (silent) return;
       setDetailError(res.error);
       setDetail(null);
       setLoadingDetail(false);
@@ -173,9 +179,11 @@ export function DoctorPortal({ currentUser }: DoctorPortalProps) {
     }
 
     setDetail(res.data);
-    setConfirmComment('');
-    setConfirmTouched(false);
-    setLoadingDetail(false);
+    if (!silent) {
+      setConfirmComment('');
+      setConfirmTouched(false);
+      setLoadingDetail(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -189,6 +197,20 @@ export function DoctorPortal({ currentUser }: DoctorPortalProps) {
     }
     void loadDetail(selectedId);
   }, [selectedId, loadDetail]);
+
+  const selectedIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    selectedIdRef.current = selectedId;
+  }, [selectedId]);
+
+  useRealtimeRefresh(
+    useCallback(() => {
+      void loadList(null, true);
+      if (selectedIdRef.current) {
+        void loadDetail(selectedIdRef.current, true);
+      }
+    }, [loadList, loadDetail]),
+  );
 
   const pendingConfirmCount = useMemo(
     () => summaries.filter((s) => s.status === 'FINALIZADA').length,

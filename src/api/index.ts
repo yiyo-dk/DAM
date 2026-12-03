@@ -18,6 +18,13 @@ export {
 } from './therapies';
 
 export {
+  fetchSessionProfile,
+  onSignedOut,
+  signIn,
+  signOut,
+} from './auth';
+
+export {
   EXAMS_BUCKET,
   getAttachmentSignedUrl,
   listTherapyAttachments,
