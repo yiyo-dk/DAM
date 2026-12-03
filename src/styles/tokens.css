@@ -1,0 +1,73 @@
+:root {
+  /* Paleta oficial DAM (Figma Moodboard) */
+  --color-bg-app: #adc2cb;
+  --color-bg-panel: #dedad7;
+  --color-bg-surface: #ffffff;
+  --color-ink: #121316;
+  --color-ink-muted: #4a4e57;
+  --color-primary: #92c2ad;
+  --color-primary-hover: #7db39b;
+  --color-success: #6fb94d;
+  --color-success-hover: #5da53d;
+  --color-danger: #af130f;
+  --color-danger-hover: #8f0f0c;
+  --color-warning: #d97706;
+  --color-surface-disabled: #cfcbc7;
+
+  /* Tintes semánticos para grilla y feedback */
+  --color-primary-tint: rgba(146, 194, 173, 0.28);
+  --color-success-tint: rgba(111, 185, 77, 0.22);
+  --color-danger-tint: rgba(175, 19, 15, 0.14);
+
+  /* Bordes */
+  --color-border-strong: rgba(18, 19, 22, 0.12);
+  --color-border-subtle: rgba(18, 19, 22, 0.08);
+  --border-thin: 1px solid var(--color-border-strong);
+  --border-grid: 1px solid var(--color-border-subtle);
+
+  /* Tipografía */
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --text-xs: 0.6875rem;   /* 11px — etiquetas técnicas */
+  --text-sm: 0.75rem;     /* 12px — bloques horarios */
+  --text-meta: 0.8125rem; /* 13px — valores técnicos */
+  --text-base: 0.9375rem; /* 15px — texto clínico y estados */
+  --text-md: 1rem;        /* 16px — nombres de enfermeros */
+  --text-lg: 1.25rem;     /* 20px — títulos y eje horario */
+
+  /* Espaciado */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* Geometría */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  /* Elevación (solo overlays/drag) */
+  --shadow-drag: 0 8px 20px rgba(18, 19, 22, 0.22);
+  --shadow-modal: 0 12px 28px rgba(18, 19, 22, 0.24);
+
+  /* Movimiento */
+  --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+
+  /* Dimensiones de layout y capas */
+  --topbar-height: 56px;
+  --topbar-inset-y: 12px;
+  --topbar-offset: calc(var(--topbar-height) + var(--topbar-inset-y) * 2);
+  --sidebar-width: 260px;
+  --mobile-unassigned-height: 172px;
+  --hour-col-width: 152px;
+
+  --z-navbar: 100;
+  --z-modal: 200;
+}

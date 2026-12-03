@@ -1,0 +1,41 @@
+{
+  "password": "DamDemo2026!",
+  "accounts": [
+    {
+      "email": "admin@dam.cl",
+      "fullName": "Coordinación DAM",
+      "role": "ADMIN_DAM",
+      "institutionId": null
+    },
+    {
+      "email": "camila.soto@santamaria.cl",
+      "fullName": "Dra. Camila Soto",
+      "role": "MEDICO",
+      "institutionId": "00000000-0000-0000-0000-000000000101"
+    },
+    {
+      "email": "matias.paredes@hlaflorida.cl",
+      "fullName": "Dr. Matías Paredes",
+      "role": "MEDICO",
+      "institutionId": "00000000-0000-0000-0000-000000000102"
+    },
+    {
+      "email": "ana.lopez@dam.cl",
+      "fullName": "Ana López",
+      "role": "ENFERMERO",
+      "institutionId": null
+    },
+    {
+      "email": "carlos.vera@dam.cl",
+      "fullName": "Carlos Vera",
+      "role": "ENFERMERO",
+      "institutionId": null
+    },
+    {
+      "email": "valentina.munoz@dam.cl",
+      "fullName": "Valentina Muñoz",
+      "role": "ENFERMERO",
+      "institutionId": null
+    }
+  ]
+}

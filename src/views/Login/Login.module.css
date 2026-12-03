@@ -1,0 +1,132 @@
+.page {
+  min-height: 100vh;
+  padding: var(--space-4);
+  display: grid;
+  place-items: center;
+  background-color: var(--color-bg-app);
+}
+
+.card {
+  width: 100%;
+  max-width: 440px;
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.brand {
+  font-family: var(--font-sans);
+  font-size: var(--text-lg);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: var(--color-ink);
+}
+
+.title {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.subtitle {
+  font-size: var(--text-base);
+  color: var(--color-ink-muted);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--color-bg-surface);
+  color: var(--color-ink);
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-md);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+}
+
+.inputError {
+  border-width: 2px;
+  border-color: var(--color-danger);
+}
+
+.fieldError {
+  font-size: var(--text-meta);
+  color: var(--color-danger);
+}
+
+.errorBanner {
+  padding: var(--space-3);
+  background-color: var(--color-danger-tint);
+  border-left: 4px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  font-size: var(--text-base);
+  color: var(--color-ink);
+}
+
+.demo {
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.demoList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.demoButton {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  background-color: var(--color-bg-surface);
+  color: var(--color-ink);
+  border: var(--border-thin);
+  border-radius: var(--radius-md);
+  text-align: left;
+  transition: background-color var(--duration-fast) var(--ease-fluid);
+}
+
+.demoButton:hover {
+  background-color: var(--color-primary-tint);
+}
+
+.demoRole {
+  min-width: 84px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--color-ink-muted);
+}
+
+.demoName {
+  font-size: var(--text-base);
+  font-weight: 600;
+}

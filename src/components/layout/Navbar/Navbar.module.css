@@ -1,0 +1,365 @@
+.fixedShell {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--z-navbar);
+  padding: var(--topbar-inset-y) var(--space-4);
+  background-color: var(--color-bg-app);
+}
+
+.navbar {
+  height: var(--topbar-height);
+  padding: 0 var(--space-4);
+  background-color: var(--color-bg-surface);
+  border: var(--border-thin);
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.leftGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.brandButton {
+  background: transparent;
+  border: none;
+  padding: var(--space-1) var(--space-2);
+  margin-left: calc(var(--space-2) * -1);
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  transition: background-color var(--duration-fast) var(--ease-fluid);
+}
+
+.brandButton:hover {
+  background-color: rgba(18, 19, 22, 0.06);
+}
+
+.brandCode {
+  font-family: var(--font-sans);
+  font-size: var(--text-lg);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  color: var(--color-ink);
+}
+
+.divider {
+  width: 1px;
+  height: 24px;
+  background-color: var(--color-border-strong);
+  flex-shrink: 0;
+}
+
+.mobileActiveTitle {
+  display: none;
+  font-family: var(--font-sans);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.desktopNav {
+  display: flex;
+  align-items: center;
+}
+
+.navList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+}
+
+.navButton {
+  position: relative;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--color-ink-muted);
+  transition:
+    color var(--duration-fast) var(--ease-fluid),
+    background-color var(--duration-fast) var(--ease-fluid),
+    border-color var(--duration-fast) var(--ease-fluid);
+}
+
+.navButton:hover {
+  color: var(--color-ink);
+  background-color: rgba(18, 19, 22, 0.05);
+}
+
+.navButtonActive {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+  background-color: var(--color-bg-panel);
+  border-color: var(--color-border-strong);
+}
+
+.navButtonActive:hover {
+  background-color: var(--color-bg-panel);
+}
+
+.countBadge {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1;
+  padding: 3px 6px;
+  background-color: var(--color-primary);
+  color: var(--color-ink);
+  border: var(--border-thin);
+  border-radius: var(--radius-sm);
+}
+
+.rightGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-shrink: 0;
+}
+
+.rightSlot {
+  display: flex;
+  align-items: center;
+}
+
+.userSection {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.userMeta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.2;
+}
+
+.userName {
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+
+.institutionName {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+
+.roleBadge {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 3px var(--space-2);
+  border: var(--border-thin);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+
+.role_ADMIN_DAM {
+  background-color: var(--color-primary);
+}
+
+.role_MEDICO {
+  background-color: var(--color-bg-panel);
+}
+
+.role_ENFERMERO {
+  background-color: var(--color-bg-app);
+}
+
+.logoutButton {
+  height: 36px;
+  padding: 0 var(--space-3);
+  background-color: var(--color-bg-panel);
+  color: var(--color-ink);
+  border: var(--border-thin);
+  border-radius: var(--radius-md);
+  font-family: var(--font-sans);
+  font-size: var(--text-meta);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color var(--duration-fast) var(--ease-fluid);
+}
+
+.logoutButton:hover {
+  background-color: var(--color-surface-disabled);
+}
+
+.menuToggle {
+  display: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-bg-panel);
+  border: var(--border-thin);
+  border-radius: var(--radius-md);
+  transition: background-color var(--duration-fast) var(--ease-fluid);
+}
+
+.menuToggle:hover {
+  background-color: var(--color-surface-disabled);
+}
+
+.menuIcon {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 18px;
+}
+
+.menuLine {
+  display: block;
+  height: 2px;
+  width: 100%;
+  background-color: var(--color-ink);
+}
+
+.mobilePanel {
+  display: none;
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  background-color: var(--color-bg-surface);
+  border: var(--border-thin);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-modal);
+}
+
+.mobileNavList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.mobileNavButton {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  font-weight: 500;
+  color: var(--color-ink);
+  text-align: left;
+}
+
+.mobileNavButtonActive {
+  font-weight: 700;
+  background-color: var(--color-bg-panel);
+  border-color: var(--color-border-strong);
+}
+
+.mobileUserBox {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--border-grid);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.mobileUserHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.mobileUserIdentity {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mobileLogoutButton {
+  width: 100%;
+  min-height: 44px;
+  background-color: var(--color-bg-panel);
+  color: var(--color-ink);
+  border: var(--border-thin);
+  border-radius: var(--radius-md);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .userMeta {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .fixedShell {
+    padding: var(--topbar-inset-y) var(--space-3);
+  }
+
+  .navbar {
+    padding: 0 var(--space-3);
+    gap: var(--space-2);
+  }
+
+  .leftGroup {
+    gap: var(--space-3);
+  }
+
+  .desktopNav,
+  .userSection {
+    display: none;
+  }
+
+  .mobileActiveTitle {
+    display: inline-block;
+  }
+
+  .menuToggle {
+    display: inline-flex;
+  }
+
+  .mobilePanel {
+    display: block;
+  }
+}
