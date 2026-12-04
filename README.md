@@ -10,7 +10,7 @@
 
 ## Enlaces y Entregables
 
-- **Aplicación desplegada:** *Agregar URL de producción (Vercel) antes del cierre*
+- **Aplicación desplegada:** [grupo-3-two.vercel.app](https://grupo-3-two.vercel.app/)
 - **Documentación final (comparación con propuesta):** [`DOCS.md`](./DOCS.md)
 - **Propuesta de diseño y planificación:** [`PROPOSAL.md`](./PROPOSAL.md)
 - **Sistema visual y guía de diseño:** [`DESIGN.md`](./DESIGN.md)
