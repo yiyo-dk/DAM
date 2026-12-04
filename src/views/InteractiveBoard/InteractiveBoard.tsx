@@ -12,7 +12,7 @@ import {
   type DragMoveEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   assignTherapy,
   createDamError,
@@ -33,18 +33,32 @@ import {
   UnassignedTherapyCard,
 } from '../../components/ui/TherapyCard';
 import { Toast, type ToastNotice } from '../../components/ui/Toast';
+import { useRealtimeRefresh } from '../../hooks/useRealtimeRefresh';
 import type {
   ActiveDragItem,
+  AssignModalRequest,
   BoardEmployee,
   BoardMachine,
   DropPreviewState,
   ScheduledTherapy,
+  TherapyPriority,
   UnassignedTherapy,
 } from '../../types/board';
-import { decimalHourToDate, formatTherapyTimeRange } from '../../utils/date';
+import {
+  decimalHourToDate,
+  formatCalendarDate,
+  formatIsoDate,
+  formatTherapyTimeRange,
+  parseIsoDate,
+} from '../../utils/date';
 import { evaluateSlotAvailability } from '../../utils/slotValidation';
 import styles from './InteractiveBoard.module.css';
-import { useRealtimeRefresh } from '../../hooks/useRealtimeRefresh';
+
+const PRIORITY_ORDER: Record<TherapyPriority, number> = {
+  URGENTE: 0,
+  ALTA: 1,
+  NORMAL: 2,
+};
 
 const boardCollisionDetection: CollisionDetection = (args) => {
   const pointerCollisions = pointerWithin(args);
@@ -58,6 +72,39 @@ function getItemDuration(item: ActiveDragItem): number {
   return item.kind === 'unassigned'
     ? item.therapy.durationHours
     : item.therapy.endHour - item.therapy.startHour;
+}
+
+function computeWindowHighlightForDay(
+  item: ActiveDragItem | null,
+  dateKey: string,
+): { startHour: number; endHour: number } | null {
+  if (!item?.therapy.windowStart || !item?.therapy.windowEnd) {
+    return null;
+  }
+  const winStart = new Date(item.therapy.windowStart);
+  const winEnd = new Date(item.therapy.windowEnd);
+  if (Number.isNaN(winStart.getTime()) || Number.isNaN(winEnd.getTime())) {
+    return null;
+  }
+
+  const dayBase = parseIsoDate(dateKey);
+  if (Number.isNaN(dayBase.getTime())) {
+    return null;
+  }
+
+  const shiftStartMs = decimalHourToDate(dayBase, CALENDAR_START_HOUR).getTime();
+  const shiftEndMs = decimalHourToDate(dayBase, CALENDAR_END_HOUR).getTime();
+  const clampedStartMs = Math.max(shiftStartMs, winStart.getTime());
+  const clampedEndMs = Math.min(shiftEndMs, winEnd.getTime());
+
+  if (clampedEndMs <= clampedStartMs) {
+    return null;
+  }
+
+  return {
+    startHour: CALENDAR_START_HOUR + (clampedStartMs - shiftStartMs) / 3_600_000,
+    endHour: CALENDAR_START_HOUR + (clampedEndMs - shiftStartMs) / 3_600_000,
+  };
 }
 
 export function InteractiveBoard() {
@@ -74,15 +121,21 @@ export function InteractiveBoard() {
   const [loadError, setLoadError] = useState<DamApiError | null>(null);
 
   const [systemNow, setSystemNow] = useState<Date>(() => new Date());
+  const [selectedDateKey, setSelectedDateKey] = useState<string>(() =>
+    formatIsoDate(new Date()),
+  );
   const [activeDrag, setActiveDrag] = useState<ActiveDragItem | null>(null);
   const [dropPreview, setDropPreview] = useState<DropPreviewState | null>(null);
-  const [modalTarget, setModalTarget] = useState<ActiveDragItem | null>(null);
+  const [modalRequest, setModalRequest] = useState<AssignModalRequest | null>(
+    null,
+  );
   const [rejectedTherapyId, setRejectedTherapyId] = useState<string | null>(
     null,
   );
   const [toast, setToast] = useState<ToastNotice | null>(null);
 
   const rowsAreaRef = useRef<HTMLDivElement>(null);
+  const suppressClickUntilRef = useRef<number>(0);
 
   const sensors = useSensors(
     useSensor(MouseSensor, {
@@ -138,8 +191,24 @@ export function InteractiveBoard() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
+  const sortedUnassigned = useMemo(
+    () =>
+      [...unassignedTherapies].sort((a, b) => {
+        const prioDiff = PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority];
+        if (prioDiff !== 0) return prioDiff;
+        return (a.windowStart ?? '').localeCompare(b.windowStart ?? '');
+      }),
+    [unassignedTherapies],
+  );
+
+  const todayDateKey = formatIsoDate(systemNow);
   const currentDecimalHour =
     systemNow.getHours() + systemNow.getMinutes() / 60;
+
+  const activeWindowRange = useMemo(
+    () => computeWindowHighlightForDay(activeDrag, selectedDateKey),
+    [activeDrag, selectedDateKey],
+  );
 
   const showToast = useCallback(
     (
@@ -158,6 +227,42 @@ export function InteractiveBoard() {
       setRejectedTherapyId((prev) => (prev === therapyId ? null : prev));
     }, 360);
   }, []);
+
+  const handleOpenTherapyModal = useCallback(
+    (item: ActiveDragItem) => {
+      if (Date.now() < suppressClickUntilRef.current) return;
+      setModalRequest({
+        mode: 'therapy',
+        target: item,
+        preferredDateKey: selectedDateKey,
+      });
+    },
+    [selectedDateKey],
+  );
+
+  const handleOpenSlotModal = useCallback(
+    (slot: { nurseId: string; startHour: number }) => {
+      if (Date.now() < suppressClickUntilRef.current) return;
+      if (sortedUnassigned.length === 0) return;
+      setModalRequest({
+        mode: 'slot',
+        prefill: {
+          dateKey: selectedDateKey,
+          nurseId: slot.nurseId,
+          startHour: slot.startHour,
+        },
+      });
+    },
+    [selectedDateKey, sortedUnassigned.length],
+  );
+
+  const handleOpenHeaderAssignModal = useCallback(() => {
+    if (sortedUnassigned.length === 0) return;
+    setModalRequest({
+      mode: 'slot',
+      prefill: { dateKey: selectedDateKey },
+    });
+  }, [selectedDateKey, sortedUnassigned.length]);
 
   function computePreviewFromEvent(
     event: DragMoveEvent,
@@ -192,6 +297,8 @@ export function InteractiveBoard() {
       nurseId,
       startHour,
       endHour,
+      targetDateKey: selectedDateKey,
+      todayDateKey,
       currentDecimalHour,
       scheduledTherapies,
       machines,
@@ -217,6 +324,7 @@ export function InteractiveBoard() {
   function handleDragStart(event: DragStartEvent) {
     const dragItem = event.active.data.current as ActiveDragItem | undefined;
     if (!dragItem) return;
+    suppressClickUntilRef.current = Number.POSITIVE_INFINITY;
     setActiveDrag(dragItem);
     setDropPreview(null);
   }
@@ -226,29 +334,35 @@ export function InteractiveBoard() {
   }
 
   function handleDragCancel() {
+    suppressClickUntilRef.current = Date.now() + 250;
     setActiveDrag(null);
     setDropPreview(null);
   }
 
   async function executeAssignment(params: {
     sourceItem: ActiveDragItem;
+    dateKey: string;
     nurseId: string;
     startHour: number;
     explicitMachineId?: string;
   }) {
-    const { sourceItem, nurseId, startHour, explicitMachineId } = params;
+    const { sourceItem, dateKey, nurseId, startHour, explicitMachineId } =
+      params;
     const durationHours = getItemDuration(sourceItem);
     const endHour = startHour + durationHours;
     const therapyId = sourceItem.therapy.id;
 
     const prevUnassigned = unassignedTherapies;
     const prevScheduled = scheduledTherapies;
+    const prevDateKey = selectedDateKey;
 
     const validation = evaluateSlotAvailability({
       therapyId,
       nurseId,
       startHour,
       endHour,
+      targetDateKey: dateKey,
+      todayDateKey,
       currentDecimalHour,
       scheduledTherapies: prevScheduled,
       machines,
@@ -280,6 +394,14 @@ export function InteractiveBoard() {
       return;
     }
 
+    const baseDate = parseIsoDate(dateKey);
+    if (Number.isNaN(baseDate.getTime())) {
+      const err = createDamError('DAM_INVALID_TIME_RANGE');
+      triggerRejectFeedback(therapyId);
+      showToast('error', err.message, err.code);
+      return;
+    }
+
     const nurse = employees.find((emp) => emp.id === nurseId);
 
     // Actualización optimista inmediata
@@ -290,11 +412,14 @@ export function InteractiveBoard() {
       nurseId,
       machineId: selectedMachine.id,
       machineName: selectedMachine.name,
+      dateKey,
       startHour,
       endHour,
       status: 'ASIGNADA',
       priority: sourceItem.therapy.priority,
       version: sourceItem.therapy.version,
+      windowStart: sourceItem.therapy.windowStart,
+      windowEnd: sourceItem.therapy.windowEnd,
     };
 
     if (sourceItem.kind === 'unassigned') {
@@ -308,7 +433,10 @@ export function InteractiveBoard() {
       );
     }
 
-    const baseDate = new Date();
+    if (dateKey !== selectedDateKey) {
+      setSelectedDateKey(dateKey);
+    }
+
     const result = await assignTherapy({
       therapyId,
       nurseId,
@@ -321,6 +449,7 @@ export function InteractiveBoard() {
     if (!result.ok) {
       setUnassignedTherapies(prevUnassigned);
       setScheduledTherapies(prevScheduled);
+      setSelectedDateKey(prevDateKey);
       triggerRejectFeedback(therapyId);
       showToast('error', result.error.message, result.error.code);
 
@@ -336,11 +465,12 @@ export function InteractiveBoard() {
       ),
     );
 
+    const dateLabel = formatCalendarDate(baseDate, systemNow);
     showToast(
       'success',
       `${sourceItem.therapy.patientName} asignado/a a ${
         nurse?.fullName ?? 'enfermero'
-      } (${formatTherapyTimeRange(startHour, endHour)} · ${
+      } (${dateLabel} · ${formatTherapyTimeRange(startHour, endHour)} · ${
         selectedMachine.name
       }).`,
       'ASIGNADA',
@@ -348,6 +478,7 @@ export function InteractiveBoard() {
   }
 
   function handleDragEnd(event: DragEndEvent) {
+    suppressClickUntilRef.current = Date.now() + 250;
     const finalPreview = computePreviewFromEvent(event) ?? dropPreview;
     const dragItem = activeDrag;
 
@@ -360,6 +491,7 @@ export function InteractiveBoard() {
 
     if (
       dragItem.kind === 'scheduled' &&
+      dragItem.therapy.dateKey === selectedDateKey &&
       dragItem.therapy.nurseId === finalPreview.nurseId &&
       dragItem.therapy.startHour === finalPreview.startHour
     ) {
@@ -368,6 +500,7 @@ export function InteractiveBoard() {
 
     void executeAssignment({
       sourceItem: dragItem,
+      dateKey: selectedDateKey,
       nurseId: finalPreview.nurseId,
       startHour: finalPreview.startHour,
       explicitMachineId: finalPreview.machine?.id,
@@ -431,17 +564,24 @@ export function InteractiveBoard() {
         >
           <div className={styles.board}>
             <UnassignedPanel
-              items={unassignedTherapies}
+              items={sortedUnassigned}
               rejectedTherapyId={rejectedTherapyId}
-              onKeyboardAssign={setModalTarget}
+              onKeyboardAssign={handleOpenTherapyModal}
             />
             <CalendarPanel
               employees={employees}
               scheduledTherapies={scheduledTherapies}
+              selectedDateKey={selectedDateKey}
+              onSelectDateKey={setSelectedDateKey}
+              unassignedCount={sortedUnassigned.length}
+              now={systemNow}
+              activeWindowRange={activeWindowRange}
               dropPreview={dropPreview}
               rejectedTherapyId={rejectedTherapyId}
               rowsAreaRef={rowsAreaRef}
-              onKeyboardReassign={setModalTarget}
+              onKeyboardReassign={handleOpenTherapyModal}
+              onSlotClick={handleOpenSlotModal}
+              onOpenAssignClick={handleOpenHeaderAssignModal}
             />
           </div>
 
@@ -479,20 +619,21 @@ export function InteractiveBoard() {
       )}
 
       <ContextAssignModal
-        target={modalTarget}
+        request={modalRequest}
+        unassignedTherapies={sortedUnassigned}
         employees={employees}
         machines={machines}
         scheduledTherapies={scheduledTherapies}
+        todayDateKey={todayDateKey}
         startHourMin={CALENDAR_START_HOUR}
         endHourMax={CALENDAR_END_HOUR}
         currentDecimalHour={currentDecimalHour}
-        onClose={() => setModalTarget(null)}
-        onConfirm={({ nurseId, machineId, startHour }) => {
-          const currentTarget = modalTarget;
-          setModalTarget(null);
-          if (!currentTarget) return;
+        onClose={() => setModalRequest(null)}
+        onConfirm={({ sourceItem, dateKey, nurseId, machineId, startHour }) => {
+          setModalRequest(null);
           void executeAssignment({
-            sourceItem: currentTarget,
+            sourceItem,
+            dateKey,
             nurseId,
             startHour,
             explicitMachineId: machineId,

@@ -24,6 +24,60 @@ export function rangesOverlap(
   return startA < endB && startB < endA;
 }
 
+/**
+ * Determina si una hora de inicio en un día calendario (`targetDateKey`) ya pasó
+ * respecto al día y hora actuales (`todayDateKey`, `currentDecimalHour`).
+ */
+export function isSlotInPast(
+  startHour: number,
+  targetDateKey: string,
+  todayDateKey: string,
+  currentDecimalHour: number,
+): boolean {
+  if (targetDateKey < todayDateKey) {
+    return true;
+  }
+  if (targetDateKey > todayDateKey) {
+    return false;
+  }
+  return startHour < currentDecimalHour;
+}
+
+/**
+ * Calcula el primer bloque de media hora asignable en `targetDateKey` para la duración dada,
+ * o `null` si el día ya pasó o no quedan bloques disponibles hoy.
+ */
+export function getEarliestAssignableStartHour(params: {
+  targetDateKey: string;
+  todayDateKey: string;
+  currentDecimalHour: number;
+  startHourMin: number;
+  endHourMax: number;
+  durationHours: number;
+}): number | null {
+  const {
+    targetDateKey,
+    todayDateKey,
+    currentDecimalHour,
+    startHourMin,
+    endHourMax,
+    durationHours,
+  } = params;
+
+  const maxStart = endHourMax - durationHours;
+  if (maxStart < startHourMin || targetDateKey < todayDateKey) {
+    return null;
+  }
+
+  if (targetDateKey > todayDateKey) {
+    return startHourMin;
+  }
+
+  const nextHalfHour = Math.ceil(currentDecimalHour * 2) / 2;
+  const candidate = Math.max(startHourMin, nextHalfHour);
+  return candidate <= maxStart ? candidate : null;
+}
+
 export interface SlotValidationResult {
   valid: boolean;
   availableMachines: BoardMachine[];
@@ -37,6 +91,8 @@ export function evaluateSlotAvailability(params: {
   nurseId: string;
   startHour: number;
   endHour: number;
+  targetDateKey?: string;
+  todayDateKey?: string;
   currentDecimalHour?: number;
   scheduledTherapies: ScheduledTherapy[];
   machines: BoardMachine[];
@@ -47,6 +103,8 @@ export function evaluateSlotAvailability(params: {
     nurseId,
     startHour,
     endHour,
+    targetDateKey,
+    todayDateKey,
     currentDecimalHour,
     scheduledTherapies,
     machines,
@@ -62,7 +120,28 @@ export function evaluateSlotAvailability(params: {
     };
   }
 
-  if (
+  if (targetDateKey && todayDateKey) {
+    if (targetDateKey < todayDateKey) {
+      return {
+        valid: false,
+        availableMachines: [],
+        conflictCode: 'DAM_PAST_TIME',
+        conflictReason: 'Día ya transcurrido',
+      };
+    }
+    if (
+      targetDateKey === todayDateKey &&
+      typeof currentDecimalHour === 'number' &&
+      startHour < currentDecimalHour
+    ) {
+      return {
+        valid: false,
+        availableMachines: [],
+        conflictCode: 'DAM_PAST_TIME',
+        conflictReason: 'Horario ya transcurrido',
+      };
+    }
+  } else if (
     typeof currentDecimalHour === 'number' &&
     startHour < currentDecimalHour
   ) {
@@ -77,6 +156,7 @@ export function evaluateSlotAvailability(params: {
   const activeOverlapping = scheduledTherapies.filter(
     (item) =>
       item.id !== therapyId &&
+      (!targetDateKey || item.dateKey === targetDateKey) &&
       BLOCKING_STATUSES.has(item.status) &&
       rangesOverlap(startHour, endHour, item.startHour, item.endHour),
   );

@@ -2,10 +2,12 @@ import { useDraggable, useDroppable } from '@dnd-kit/core';
 import {
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
   type KeyboardEvent,
+  type MouseEvent,
   type RefObject,
 } from 'react';
 import type {
@@ -15,11 +17,19 @@ import type {
   ScheduledTherapy,
 } from '../../../types/board';
 import {
+  addDaysToKey,
+  compareDateKeys,
   formatCalendarDate,
+  formatFullDateLabel,
   formatHourMark,
   formatIsoDate,
+  formatRelativeDayLabel,
   formatTherapyTimeRange,
   formatTimeBadge,
+  getShortWeekdayLabel,
+  getWeekDateKeys,
+  isValidIsoDate,
+  parseIsoDate,
 } from '../../../utils/date';
 import { ScheduledTherapyCard } from '../../ui/TherapyCard';
 import styles from './CalendarPanel.module.css';
@@ -46,10 +56,17 @@ export function hourToTimelinePx(decimalHour: number): number {
 export interface CalendarPanelProps {
   employees: BoardEmployee[];
   scheduledTherapies: ScheduledTherapy[];
+  selectedDateKey: string;
+  onSelectDateKey: (dateKey: string) => void;
+  unassignedCount?: number;
+  now?: Date;
+  activeWindowRange?: { startHour: number; endHour: number } | null;
   dropPreview?: DropPreviewState | null;
   rejectedTherapyId?: string | null;
   rowsAreaRef?: RefObject<HTMLDivElement | null>;
   onKeyboardReassign?: (item: ActiveDragItem) => void;
+  onSlotClick?: (slot: { nurseId: string; startHour: number }) => void;
+  onOpenAssignClick?: () => void;
 }
 
 interface PositionedTherapyItemProps {
@@ -83,6 +100,11 @@ function PositionedTherapyItem({
     }
   }
 
+  function handleClick() {
+    if (!canDrag) return;
+    onKeyboardReassign?.(dragData);
+  }
+
   return (
     <div
       ref={setNodeRef}
@@ -100,7 +122,16 @@ function PositionedTherapyItem({
         {...(canDrag ? listeners : {})}
         {...(canDrag ? attributes : {})}
         tabIndex={canDrag ? 0 : undefined}
+        onClick={canDrag ? handleClick : undefined}
         onKeyDown={canDrag ? handleKeyDown : undefined}
+        aria-label={
+          canDrag
+            ? `${therapy.patientName}, ${therapy.location}, ${formatTherapyTimeRange(
+                therapy.startHour,
+                therapy.endHour,
+              )}, ${therapy.machineName}. Arrastra para mover o haz clic para reprogramar fecha y hora.`
+            : undefined
+        }
       />
     </div>
   );
@@ -111,7 +142,11 @@ interface DroppableEmployeeRowProps {
   therapies: ScheduledTherapy[];
   preview: DropPreviewState | null;
   rejectedTherapyId?: string | null;
+  canClickSlots: boolean;
+  dayComparison: -1 | 0 | 1;
+  decimalHour: number;
   onKeyboardReassign?: (item: ActiveDragItem) => void;
+  onSlotClick?: (slot: { nurseId: string; startHour: number }) => void;
 }
 
 function DroppableEmployeeRow({
@@ -119,7 +154,11 @@ function DroppableEmployeeRow({
   therapies,
   preview,
   rejectedTherapyId,
+  canClickSlots,
+  dayComparison,
+  decimalHour,
   onKeyboardReassign,
+  onSlotClick,
 }: DroppableEmployeeRowProps) {
   const { setNodeRef, isOver } = useDroppable({
     id: `nurse-row:${employee.id}`,
@@ -131,10 +170,35 @@ function DroppableEmployeeRow({
     ? (preview.endHour - preview.startHour) * CALENDAR_HOUR_COL_WIDTH
     : 0;
 
+  function handleRowClick(event: MouseEvent<HTMLDivElement>) {
+    if (!canClickSlots || !onSlotClick) return;
+    if (event.target !== event.currentTarget) return;
+
+    const rect = event.currentTarget.getBoundingClientRect();
+    const relativeX = event.clientX - rect.left;
+    const rawHour =
+      CALENDAR_START_HOUR +
+      (relativeX - CALENDAR_TIMELINE_PAD_X) / CALENDAR_HOUR_COL_WIDTH;
+    const snapped = Math.floor(rawHour * 2) / 2;
+    const clamped = Math.max(
+      CALENDAR_START_HOUR,
+      Math.min(CALENDAR_END_HOUR - 1, snapped),
+    );
+
+    if (dayComparison === 0 && clamped < decimalHour) {
+      return;
+    }
+
+    onSlotClick({ nurseId: employee.id, startHour: clamped });
+  }
+
   return (
     <div
       ref={setNodeRef}
-      className={`${styles.timelineRow} ${isOver ? styles.timelineRowActive : ''}`}
+      className={`${styles.timelineRow} ${isOver ? styles.timelineRowActive : ''} ${
+        canClickSlots ? styles.timelineRowSchedulable : ''
+      }`}
+      onClick={handleRowClick}
     >
       {therapies.map((therapy) => (
         <PositionedTherapyItem
@@ -173,24 +237,64 @@ function DroppableEmployeeRow({
 export function CalendarPanel({
   employees,
   scheduledTherapies,
+  selectedDateKey,
+  onSelectDateKey,
+  unassignedCount = 0,
+  now,
+  activeWindowRange = null,
   dropPreview = null,
   rejectedTherapyId,
   rowsAreaRef,
   onKeyboardReassign,
+  onSlotClick,
+  onOpenAssignClick,
 }: CalendarPanelProps) {
   const sliderId = useId();
+  const dateInputId = useId();
   const scrollerRef = useRef<HTMLDivElement>(null);
 
-  const [effectiveNow, setEffectiveNow] = useState<Date>(() => new Date());
+  const [fallbackNow, setFallbackNow] = useState<Date>(() => new Date());
   const [scrollLeft, setScrollLeft] = useState(0);
   const [maxScroll, setMaxScroll] = useState(0);
 
   useEffect(() => {
+    if (now) return;
     const timer = window.setInterval(() => {
-      setEffectiveNow(new Date());
+      setFallbackNow(new Date());
     }, 30_000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [now]);
+
+  const effectiveNow = now ?? fallbackNow;
+  const todayDateKey = formatIsoDate(effectiveNow);
+  const selectedDate = useMemo(() => {
+    const parsed = parseIsoDate(selectedDateKey);
+    return Number.isNaN(parsed.getTime()) ? effectiveNow : parsed;
+  }, [selectedDateKey, effectiveNow]);
+
+  const dayComparison = compareDateKeys(selectedDateKey, todayDateKey);
+  const isToday = dayComparison === 0;
+  const isPastDay = dayComparison < 0;
+  const relativeDayLabel = formatRelativeDayLabel(selectedDateKey, todayDateKey);
+
+  const countsByDate = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const therapy of scheduledTherapies) {
+      map.set(therapy.dateKey, (map.get(therapy.dateKey) ?? 0) + 1);
+    }
+    return map;
+  }, [scheduledTherapies]);
+
+  const dayTherapies = useMemo(
+    () =>
+      scheduledTherapies.filter((item) => item.dateKey === selectedDateKey),
+    [scheduledTherapies, selectedDateKey],
+  );
+
+  const weekDateKeys = useMemo(
+    () => getWeekDateKeys(selectedDateKey),
+    [selectedDateKey],
+  );
 
   useEffect(() => {
     const scroller = scrollerRef.current;
@@ -234,17 +338,31 @@ export function CalendarPanel({
     }
   }
 
+  function handleDateInputChange(event: ChangeEvent<HTMLInputElement>) {
+    const value = event.target.value;
+    if (isValidIsoDate(value)) {
+      onSelectDateKey(value);
+    }
+  }
+
   const decimalHour = effectiveNow.getHours() + effectiveNow.getMinutes() / 60;
   const isWithinShift =
-    decimalHour >= CALENDAR_START_HOUR && decimalHour <= CALENDAR_END_HOUR;
-  const currentTimeOffset = isWithinShift ? hourToTimelinePx(decimalHour) : null;
+    isToday &&
+    decimalHour >= CALENDAR_START_HOUR &&
+    decimalHour <= CALENDAR_END_HOUR;
+  const currentTimeOffset = isWithinShift
+    ? hourToTimelinePx(decimalHour)
+    : null;
 
-  const pastWidthPx =
-    decimalHour <= CALENDAR_START_HOUR
+  const pastWidthPx = isPastDay
+    ? CANVAS_WIDTH
+    : !isToday
       ? 0
-      : decimalHour >= CALENDAR_END_HOUR
-        ? CANVAS_WIDTH
-        : hourToTimelinePx(decimalHour);
+      : decimalHour <= CALENDAR_START_HOUR
+        ? 0
+        : decimalHour >= CALENDAR_END_HOUR
+          ? CANVAS_WIDTH
+          : hourToTimelinePx(decimalHour);
 
   const visibleStartHour = Math.min(
     CALENDAR_END_HOUR,
@@ -253,19 +371,147 @@ export function CalendarPanel({
     ),
   );
 
+  const canClickSlots = !isPastDay && unassignedCount > 0 && Boolean(onSlotClick);
+  const dayCountLabel =
+    dayTherapies.length === 1
+      ? '1 terapia'
+      : `${dayTherapies.length} terapias`;
+
   return (
     <section
       className={`${styles.panel} dam-panel`}
       aria-labelledby="calendar-panel-title"
     >
       <header className={styles.header}>
-        <h2 id="calendar-panel-title" className={styles.title}>
-          Calendario
-        </h2>
-        <time className={styles.date} dateTime={formatIsoDate(effectiveNow)}>
-          {formatCalendarDate(effectiveNow)}
-        </time>
+        <div className={styles.headerMeta}>
+          <h2 id="calendar-panel-title" className={styles.title}>
+            Calendario
+          </h2>
+          <time className={styles.date} dateTime={selectedDateKey}>
+            {formatCalendarDate(selectedDate, effectiveNow)}
+          </time>
+          {relativeDayLabel ? (
+            <span
+              className={`${styles.dayChip} ${
+                isToday ? styles.dayChipToday : ''
+              } dam-mono`}
+            >
+              {relativeDayLabel}
+            </span>
+          ) : isPastDay ? (
+            <span className={`${styles.dayChip} ${styles.dayChipPast} dam-mono`}>
+              Pasado
+            </span>
+          ) : null}
+          <span className={`${styles.countChip} dam-mono`}>{dayCountLabel}</span>
+        </div>
+
+        <div className={styles.headerControls}>
+          <div
+            className={styles.dateNav}
+            role="group"
+            aria-label="Navegación por fecha"
+          >
+            <button
+              type="button"
+              className={styles.navTodayBtn}
+              disabled={isToday}
+              onClick={() => onSelectDateKey(todayDateKey)}
+              aria-label="Ir al día de hoy"
+            >
+              Hoy
+            </button>
+            <button
+              type="button"
+              className={styles.navStepBtn}
+              onClick={() => onSelectDateKey(addDaysToKey(selectedDateKey, -1))}
+              aria-label="Día anterior"
+              title="Día anterior"
+            >
+              ‹
+            </button>
+            <label htmlFor={dateInputId} className="sr-only">
+              Seleccionar fecha del calendario
+            </label>
+            <input
+              id={dateInputId}
+              type="date"
+              className={`${styles.dateInput} dam-mono`}
+              value={selectedDateKey}
+              onChange={handleDateInputChange}
+            />
+            <button
+              type="button"
+              className={styles.navStepBtn}
+              onClick={() => onSelectDateKey(addDaysToKey(selectedDateKey, 1))}
+              aria-label="Día siguiente"
+              title="Día siguiente"
+            >
+              ›
+            </button>
+          </div>
+
+          {onOpenAssignClick && (
+            <button
+              type="button"
+              className={styles.assignBtn}
+              disabled={unassignedCount === 0}
+              onClick={onOpenAssignClick}
+              title={
+                unassignedCount === 0
+                  ? 'No hay solicitudes pendientes por asignar'
+                  : 'Asignar una solicitud pendiente a una fecha y bloque horario'
+              }
+            >
+              + Asignar hora
+            </button>
+          )}
+        </div>
       </header>
+
+      <nav className={styles.weekStrip} aria-label="Días de la semana">
+        {weekDateKeys.map((dateKey) => {
+          const dayDate = parseIsoDate(dateKey);
+          const count = countsByDate.get(dateKey) ?? 0;
+          const selected = dateKey === selectedDateKey;
+          const dayIsToday = dateKey === todayDateKey;
+          const dayIsPast = dateKey < todayDateKey;
+          const ariaSummary = `${formatFullDateLabel(dayDate)}, ${
+            count === 1 ? '1 terapia programada' : `${count} terapias programadas`
+          }`;
+
+          return (
+            <button
+              key={dateKey}
+              type="button"
+              className={`${styles.weekDayBtn} ${
+                selected ? styles.weekDaySelected : ''
+              } ${dayIsToday ? styles.weekDayToday : ''} ${
+                dayIsPast && !selected ? styles.weekDayPast : ''
+              }`}
+              aria-pressed={selected}
+              aria-current={dayIsToday ? 'date' : undefined}
+              aria-label={ariaSummary}
+              onClick={() => onSelectDateKey(dateKey)}
+            >
+              <span className={styles.weekDayName}>
+                {getShortWeekdayLabel(dayDate)}
+              </span>
+              <span className={`${styles.weekDayNum} dam-mono`}>
+                {dayDate.getDate()}
+              </span>
+              {count > 0 && (
+                <span
+                  className={`${styles.weekDayCount} dam-mono`}
+                  aria-hidden="true"
+                >
+                  {count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
 
       {employees.length === 0 ? (
         <div className={styles.emptyWrapper}>
@@ -302,6 +548,15 @@ export function CalendarPanel({
             <span className={`${styles.sliderRangeLabel} dam-mono`}>
               {formatHourMark(CALENDAR_END_HOUR)}
             </span>
+            {isPastDay ? (
+              <span className={`${styles.sliderHint} dam-mono`}>
+                Solo consulta · día pasado
+              </span>
+            ) : canClickSlots ? (
+              <span className={`${styles.sliderHint} dam-mono`}>
+                Arrastra o haz clic en un bloque libre para asignar
+              </span>
+            ) : null}
           </div>
 
           <div className={styles.gridContainer}>
@@ -325,7 +580,7 @@ export function CalendarPanel({
               onScroll={handleTimelineScroll}
               tabIndex={0}
               role="region"
-              aria-label="Grilla horaria de empleados"
+              aria-label={`Grilla horaria de empleados para ${formatFullDateLabel(selectedDate)}`}
             >
               <div
                 className={styles.timelineCanvas}
@@ -364,6 +619,26 @@ export function CalendarPanel({
                       />
                     )}
 
+                    {activeWindowRange && (
+                      <div
+                        className={styles.requestedWindowZone}
+                        style={{
+                          left: `${hourToTimelinePx(activeWindowRange.startHour)}px`,
+                          width: `${
+                            (activeWindowRange.endHour -
+                              activeWindowRange.startHour) *
+                            CALENDAR_HOUR_COL_WIDTH
+                          }px`,
+                        }}
+                      >
+                        <span
+                          className={`${styles.requestedWindowLabel} dam-mono`}
+                        >
+                          Ventana médica
+                        </span>
+                      </div>
+                    )}
+
                     {HOURS.map((hour) => (
                       <div
                         key={hour}
@@ -383,7 +658,7 @@ export function CalendarPanel({
                   </div>
 
                   {employees.map((employee) => {
-                    const rowTherapies = scheduledTherapies.filter(
+                    const rowTherapies = dayTherapies.filter(
                       (item) => item.nurseId === employee.id,
                     );
                     const rowPreview =
@@ -396,7 +671,11 @@ export function CalendarPanel({
                         therapies={rowTherapies}
                         preview={rowPreview}
                         rejectedTherapyId={rejectedTherapyId}
+                        canClickSlots={canClickSlots}
+                        dayComparison={dayComparison}
+                        decimalHour={decimalHour}
                         onKeyboardReassign={onKeyboardReassign}
+                        onSlotClick={onSlotClick}
                       />
                     );
                   })}

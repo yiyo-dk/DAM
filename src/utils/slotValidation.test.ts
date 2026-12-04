@@ -1,12 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import type { BoardMachine, ScheduledTherapy } from '../types/board';
-import { evaluateSlotAvailability, rangesOverlap } from './slotValidation';
+import {
+  evaluateSlotAvailability,
+  getEarliestAssignableStartHour,
+  isSlotInPast,
+  rangesOverlap,
+} from './slotValidation';
 
 const MACHINES: BoardMachine[] = [
   { id: 'm-1', code: 'M-01', name: 'Máquina M-01', status: 'DISPONIBLE' },
   { id: 'm-2', code: 'M-02', name: 'Máquina M-02', status: 'DISPONIBLE' },
   { id: 'm-maint', code: 'M-04', name: 'Máquina M-04', status: 'EN_MANTENCION' },
 ];
+
+const TODAY_KEY = '2026-12-03';
+const TOMORROW_KEY = '2026-12-04';
+const YESTERDAY_KEY = '2026-12-02';
 
 function makeScheduled(
   overrides: Partial<ScheduledTherapy> = {},
@@ -18,6 +27,7 @@ function makeScheduled(
     nurseId: 'nurse-1',
     machineId: 'm-1',
     machineName: 'Máquina M-01',
+    dateKey: TODAY_KEY,
     startHour: 10,
     endHour: 12,
     status: 'ASIGNADA',
@@ -177,5 +187,125 @@ describe('slotValidation — evaluateSlotAvailability', () => {
       preferredMachineId: 'm-1',
     });
     expect(selfReassign.valid).toBe(true);
+  });
+
+  it('aísla conflictos por día calendario y habilita horarios tempranos en días futuros', () => {
+    const todayBooking = [
+      makeScheduled({
+        id: 't-today',
+        dateKey: TODAY_KEY,
+        nurseId: 'nurse-1',
+        machineId: 'm-1',
+        startHour: 9,
+        endHour: 11,
+      }),
+    ];
+
+    // En mañana (2026-12-04), 9:00–11:00 está libre aunque hoy a las 20:30 ya pasó y esté ocupado hoy
+    const tomorrowFree = evaluateSlotAvailability({
+      therapyId: 't-new',
+      nurseId: 'nurse-1',
+      startHour: 9,
+      endHour: 11,
+      targetDateKey: TOMORROW_KEY,
+      todayDateKey: TODAY_KEY,
+      currentDecimalHour: 20.5,
+      scheduledTherapies: todayBooking,
+      machines: MACHINES,
+      preferredMachineId: 'm-1',
+    });
+    expect(tomorrowFree.valid).toBe(true);
+    expect(tomorrowFree.recommendedMachine?.id).toBe('m-1');
+
+    // En ayer (2026-12-02), cualquier horario se rechaza como pasado
+    const yesterdayBlocked = evaluateSlotAvailability({
+      therapyId: 't-new',
+      nurseId: 'nurse-1',
+      startHour: 18,
+      endHour: 20,
+      targetDateKey: YESTERDAY_KEY,
+      todayDateKey: TODAY_KEY,
+      currentDecimalHour: 10,
+      scheduledTherapies: [],
+      machines: MACHINES,
+    });
+    expect(yesterdayBlocked.valid).toBe(false);
+    expect(yesterdayBlocked.conflictCode).toBe('DAM_PAST_TIME');
+
+    // Si hay otra terapia en mañana mismo, sí detecta el conflicto de enfermero
+    const tomorrowConflict = evaluateSlotAvailability({
+      therapyId: 't-new',
+      nurseId: 'nurse-1',
+      startHour: 10,
+      endHour: 12,
+      targetDateKey: TOMORROW_KEY,
+      todayDateKey: TODAY_KEY,
+      currentDecimalHour: 20.5,
+      scheduledTherapies: [
+        ...todayBooking,
+        makeScheduled({
+          id: 't-tomorrow',
+          dateKey: TOMORROW_KEY,
+          nurseId: 'nurse-1',
+          machineId: 'm-2',
+          startHour: 9,
+          endHour: 11,
+        }),
+      ],
+      machines: MACHINES,
+    });
+    expect(tomorrowConflict.valid).toBe(false);
+    expect(tomorrowConflict.conflictCode).toBe('DAM_OVERLAP_NURSE');
+  });
+
+  it('calcula correctamente isSlotInPast y el primer bloque asignable por día', () => {
+    expect(isSlotInPast(21, YESTERDAY_KEY, TODAY_KEY, 8)).toBe(true);
+    expect(isSlotInPast(7, TOMORROW_KEY, TODAY_KEY, 21)).toBe(false);
+    expect(isSlotInPast(9, TODAY_KEY, TODAY_KEY, 10.2)).toBe(true);
+    expect(isSlotInPast(10.5, TODAY_KEY, TODAY_KEY, 10.2)).toBe(false);
+
+    expect(
+      getEarliestAssignableStartHour({
+        targetDateKey: YESTERDAY_KEY,
+        todayDateKey: TODAY_KEY,
+        currentDecimalHour: 10,
+        startHourMin: 7,
+        endHourMax: 22,
+        durationHours: 2,
+      }),
+    ).toBeNull();
+
+    expect(
+      getEarliestAssignableStartHour({
+        targetDateKey: TODAY_KEY,
+        todayDateKey: TODAY_KEY,
+        currentDecimalHour: 20.25,
+        startHourMin: 7,
+        endHourMax: 22,
+        durationHours: 3,
+      }),
+    ).toBeNull();
+
+    expect(
+      getEarliestAssignableStartHour({
+        targetDateKey: TODAY_KEY,
+        todayDateKey: TODAY_KEY,
+        currentDecimalHour: 14.2,
+        startHourMin: 7,
+        endHourMax: 22,
+        durationHours: 2,
+      }),
+    ).toBe(14.5);
+
+    expect(
+      getEarliestAssignableStartHour({
+        targetDateKey: TOMORROW_KEY,
+        todayDateKey: TODAY_KEY,
+        currentDecimalHour: 20.25,
+        startHourMin: 7,
+        endHourMax: 22,
+        durationHours: 3,
+      }),
+    ).toBe(7);
   });
 });

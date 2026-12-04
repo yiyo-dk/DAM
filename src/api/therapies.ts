@@ -40,6 +40,7 @@ import {
   demoRejectTherapy,
   demoUpdateTherapy,
 } from './demoStore';
+import { scheduledRangeToLocalDayHours } from '../utils/date';
 import { createDamError, parseDamError, type DamApiError } from './errors';
 
 export type ApiResult<T> =
@@ -211,11 +212,6 @@ function pickFirst(relation: RelationValue): RelationNameRow | null {
 
 function resolveInstitutionName(relation: RelationValue): string {
   return pickFirst(relation)?.name?.trim() || 'Sin institución';
-}
-
-function isoToDecimalHour(iso: string): number {
-  const d = new Date(iso);
-  return d.getHours() + d.getMinutes() / 60;
 }
 
 function computeDurationHours(row: TherapyRow): number {
@@ -402,6 +398,8 @@ export async function fetchBoardData(
               : 2,
           priority: row.priority,
           version: row.version,
+          windowStart: row.window_start,
+          windowEnd: row.window_end,
         });
       } else if (
         row.nurse_id &&
@@ -410,6 +408,10 @@ export async function fetchBoardData(
         row.scheduled_end
       ) {
         const machine = machineById.get(row.machine_id);
+        const { dateKey, startHour, endHour } = scheduledRangeToLocalDayHours(
+          row.scheduled_start,
+          row.scheduled_end,
+        );
         scheduledTherapies.push({
           id: row.id,
           patientName,
@@ -417,11 +419,14 @@ export async function fetchBoardData(
           nurseId: row.nurse_id,
           machineId: row.machine_id,
           machineName: machine?.name ?? 'Máquina',
-          startHour: isoToDecimalHour(row.scheduled_start),
-          endHour: isoToDecimalHour(row.scheduled_end),
+          dateKey,
+          startHour,
+          endHour,
           status: row.status,
           priority: row.priority,
           version: row.version,
+          windowStart: row.window_start,
+          windowEnd: row.window_end,
         });
       }
     }

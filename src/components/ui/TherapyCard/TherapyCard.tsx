@@ -4,7 +4,10 @@ import type {
   TherapyPriority,
   UnassignedTherapy,
 } from '../../../types/board';
-import { formatTherapyTimeRange } from '../../../utils/date';
+import {
+  formatRequestedWindowHint,
+  formatTherapyTimeRange,
+} from '../../../utils/date';
 import styles from './TherapyCard.module.css';
 
 function formatDuration(hours: number): string {
@@ -72,6 +75,11 @@ export function UnassignedTherapyCard({
     .filter(Boolean)
     .join(' ');
 
+  const requestedWindowLabel = formatRequestedWindowHint(
+    therapy.windowStart,
+    therapy.windowEnd,
+  );
+
   return (
     <article className={stateClasses} {...rest}>
       <h3 className={styles.patientName}>{therapy.patientName}</h3>
@@ -82,6 +90,16 @@ export function UnassignedTherapyCard({
         <dd className={styles.metaValue}>
           {timeOverrideLabel ?? formatDuration(therapy.durationHours)}
         </dd>
+        {requestedWindowLabel && !timeOverrideLabel && (
+          <>
+            <dt className={`${styles.metaLabel} ${styles.windowMeta}`}>
+              Ventana
+            </dt>
+            <dd className={`${styles.metaValue} ${styles.windowMeta}`}>
+              {requestedWindowLabel}
+            </dd>
+          </>
+        )}
       </dl>
       <p className={styles.footerStatus}>
         {formatPriorityLabel(therapy.priority)}

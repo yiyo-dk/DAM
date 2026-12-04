@@ -192,7 +192,12 @@
 @media (max-width: 767px) {
   .unassignedCard {
     height: 100%;
+    gap: var(--space-1);
     padding: var(--space-2) var(--space-3);
     justify-content: space-between;
+  }
+
+  .windowMeta {
+    display: none;
   }
 }
