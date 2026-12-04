@@ -43,10 +43,11 @@ function DraggableUnassignedItem({
         {...listeners}
         {...attributes}
         tabIndex={0}
+        onClick={() => onKeyboardAssign?.(dragData)}
         onKeyDown={handleKeyDown}
         aria-label={`${item.patientName}, ${item.location}, ${item.durationHours} horas, ${
           item.priority === 'URGENTE' ? 'Urgente' : 'Pendiente'
-        }. Arrastra al calendario o presiona Enter para asignar.`}
+        }. Arrastra al calendario o haz clic / presiona Enter para asignar fecha y hora.`}
       />
     </li>
   );
